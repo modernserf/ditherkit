@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom";
+import styled from "styled-components";
 
 const VideoCanvas = ({ width, height, children }) => {
   const canvas = React.useRef();
@@ -87,8 +88,6 @@ const clamp = (min, max, value) => {
 
 function processDataDiffusion(imgData, diffs, gain, algo) {
   const { width, height } = imgData;
-  const ln = width * height;
-
   for (let i = 0; i < width * height; i += 1) {
     const bufferIndex = i << 2;
     const r = imgData.data[bufferIndex];
@@ -194,6 +193,10 @@ const DiffusionMap = ({ value, onChange }) => {
   );
 };
 
+const Label = styled.label`
+  display: block;
+`;
+
 const Main = () => {
   const width = 512;
   const height = 384;
@@ -204,13 +207,17 @@ const Main = () => {
   }, [width, height]);
   const [pattern, setPattern] = React.useState(atkinson.pattern);
   const [scale, setScale] = React.useState(3);
+  const setDiffusionAlgorithm = ({ pattern, scale }) => {
+    setPattern(pattern);
+    setScale(scale);
+  };
 
   return (
     <div>
       <VideoCanvas width={width} height={height}>
         {data => processDataDiffusion(data, diffs, gain, { scale, pattern })}
       </VideoCanvas>
-      <label>
+      <Label>
         gain{" "}
         <input
           type="range"
@@ -220,19 +227,30 @@ const Main = () => {
           max={128}
           step={16}
         />
-      </label>
-      <label>
+      </Label>
+      <Label>
         scale{" "}
-        <input type="number" min={0} max={8} value={scale} onChange={(e) => setScale(Number(e.target.value))} />
-      </label>
+        <input
+          type="number"
+          min={0}
+          max={8}
+          value={scale}
+          onChange={e => setScale(Number(e.target.value))}
+        />
+      </Label>
       <DiffusionMap value={pattern} onChange={setPattern} />
-      <button onClick={() => {
-          setPattern(atkinson.pattern)
-          setScale(atkinson.scale)
-        }}>Atkinson</button>
-      <button>Floyd-Steinberg</button>
-      <button>Sierra</button>
-      <button>clear diffusion map</button>
+      <button onClick={() => setDiffusionAlgorithm(atkinson)}>Atkinson</button>
+      <button onClick={() => setDiffusionAlgorithm(floydSteinberg)}>
+        Floyd-Steinberg
+      </button>
+      <button onClick={() => setDiffusionAlgorithm(sierra)}>Sierra</button>
+      <button
+        onClick={() => {
+          setDiffusionAlgorithm({ pattern: [], scale: 0 });
+        }}
+      >
+        clear diffusion map
+      </button>
     </div>
   );
 };
