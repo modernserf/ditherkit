@@ -140,20 +140,43 @@ const sierra = {
   ]
 };
 
+const DiffusionMap = ({ value, onChange }) => {
+  const table = Array(8).fill(0).map(() => Array(8).fill(0))
+  const xOffset = 4
+  for (const [y, x, factor] of value) {
+    table[y][x - xOffset] = factor
+  }  
+  
+  <table>
+    <tbody>
+      {table.map((row, y) => (
+        <tr key={y}>
+          {row.map((factor, x) => (
+            <td key={x}>
+              <input type="number" value={factor} onChange={(e) => onChange({ y factor: }) }
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+}
+
+
+
 const Main = () => {
   const width = 512
   const height = 384
   
   const [gain, setGain] = React.useState(0);
-  const diffs = React.useRef(new Int16Array(width, height))
-  // const diffs = React.useMemo(() => {
-  //   return new Int16Array(width, height);
-  // }, [width, height])
+  const diffs = React.useMemo(() => {
+    return new Int16Array(width * height);
+  }, [width, height])
   
   return (
     <div>
       <VideoCanvas width={width} height={height}>
-        {data => processDataDiffusion(data, diffs.current, gain, atkinson)}
+        {data => processDataDiffusion(data, diffs, gain, atkinson)}
       </VideoCanvas>
       <label>
         gain{" "}
