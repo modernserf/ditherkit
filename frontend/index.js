@@ -11,9 +11,9 @@ const VideoCanvas = ({ width, height, children }) => {
   React.useEffect(() => {
     const video = document.createElement("video");
     video.setAttribute("playsinline", "playsinline");
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.current.getContext("2d");
     let handle;
-    let shouldDrawFrame = true
+    let shouldDrawFrame = true;
 
     function drawFrame() {
       ctx.drawImage(video, 0, 0, width, height);
@@ -22,32 +22,152 @@ const VideoCanvas = ({ width, height, children }) => {
       ctx.putImageData(data, 0, 0);
       handle = requestAnimationFrame(drawFrame);
     }
-    
-    function onLoadedMetadata () {
+
+    function onLoadedMetadata() {
       video.play();
       if (shouldDrawFrame) drawFrame();
     }
-    video.addEventListener('')
-    
+
     navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
       video.srcObject = stream;
-      video.addEventListen = e => {
-        
-        video.onloadedmetadata
-      };
+      video.addEventListener("loadedmetadata", onLoadedMetadata);
     });
 
     return () => {
       shouldDrawFrame = false;
       cancelAnimationFrame(handle);
+      video.removeEventListener("loadedmetadata", onLoadedMetadata);
     };
   }, [canvas, render, width, height]);
 
   return <canvas ref={canvas} width={width} height={height} />;
 };
 
+const MAX_LUMA = 768;
+
+const bayer = [
+  [12, 396, 108, 492, 36, 420, 132, 516],
+  [588, 204, 684, 300, 612, 228, 708, 324],
+  [156, 540, 60, 444, 180, 564, 84, 468],
+  [732, 348, 636, 252, 756, 372, 660, 276],
+  [48, 432, 144, 528, 24, 408, 120, 504],
+  [624, 240, 720, 336, 600, 216, 696, 312],
+  [192, 576, 96, 480, 168, 552, 72, 456],
+  [768, 384, 672, 288, 744, 360, 648, 264]
+];
+
+function processDataOrdered(imgData, gain) {
+  const { width, height } = imgData;
+  let bufferIndex = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const r = imgData.data[bufferIndex];
+      const g = imgData.data[bufferIndex + 1];
+      const b = imgData.data[bufferIndex + 2];
+
+      const luma = r + g + b + gain;
+      const threshold = bayer[y & 7][x & 7];
+
+      const pixelValue = luma > threshold ? 255 : 0;
+      imgData.data[bufferIndex] = pixelValue;
+      imgData.data[bufferIndex + 1] = pixelValue;
+      imgData.data[bufferIndex + 2] = pixelValue;
+      imgData.data[bufferIndex + 3] = 255;
+
+      bufferIndex += 4;
+    }
+  }
+}
+
+const clamp = (min, max, value) => {
+  if (value > max) return max;
+  if (value < min) return min;
+  return value;
+};
+
+function processDataDiffusion(imgData, diffs, gain, algo) {
+  const { width, height } = imgData;
+  const ln = width * height;
+
+  for (let i = 0; i < width * height; i += 1) {
+    const bufferIndex = i << 2;
+    const r = imgData.data[bufferIndex];
+    const g = imgData.data[bufferIndex + 1];
+    const b = imgData.data[bufferIndex + 2];
+
+    const err = diffs[i] >> algo.scale;
+    const luma = clamp(0, MAX_LUMA - 1, r + g + b + err + gain);
+
+    const threshold = MAX_LUMA >> 1;
+    const diff = luma <= threshold ? luma : luma - MAX_LUMA;
+
+    const pixelValue = diff < 0 ? 255 : 0;
+    imgData.data[bufferIndex] = pixelValue;
+    imgData.data[bufferIndex + 1] = pixelValue;
+    imgData.data[bufferIndex + 2] = pixelValue;
+    imgData.data[bufferIndex + 3] = 255;
+
+    diffs[i] = 0;
+    for (let j = 0; j < algo.pattern.length; j++) {
+      const { 0: y, 1: x, 2: factor } = algo.pattern[j];
+      diffs[i + x + width * y] += diff * factor;
+    }
+  }
+}
+
+// [y, x, factor]
+const atkinson = {
+  scale: 3,
+  pattern: [[0, 1, 1], [0, 2, 1], [1, -1, 1], [1, 0, 1], [1, 1, 1], [2, 0, 1]]
+};
+const floydSteinberg = {
+  scale: 4,
+  pattern: [[0, 1, 7], [1, -1, 3], [1, 0, 5], [1, 1, 1]]
+};
+const sierra = {
+  scale: 5,
+  pattern: [
+    [0, 1, 5],
+    [0, 2, 3],
+    [1, -2, 2],
+    [1, -1, 4],
+    [1, 0, 5],
+    [1, 1, 4],
+    [1, 2, 2],
+    [2, -1, 2],
+    [2, 0, 3],
+    [2, 1, 2]
+  ]
+};
+
 const Main = () => {
-  return <div></div>;
+  const width = 512
+  const height = 384
+  
+  const [gain, setGain] = React.useState(0);
+  const diffs = React.useRef(new Int16Array(width, height))
+  // const diffs = React.useMemo(() => {
+  //   return new Int16Array(width, height);
+  // }, [width, height])
+  
+  return (
+    <div>
+      <VideoCanvas width={width} height={height}>
+        {data => processDataDiffusion(data, diffs.current, gain, atkinson)}
+      </VideoCanvas>
+      <label>
+        gain{" "}
+        <input
+          type="range"
+          value={gain}
+          onChange={e => setGain(Number(e.target.value))}
+          min={-128}
+          max={128}
+          step={16}
+        />
+      </label>
+    </div>
+  );
 };
 
 ReactDOM.render(<Main />, document.querySelector("#app"));
