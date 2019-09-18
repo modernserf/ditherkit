@@ -1,20 +1,53 @@
-import React, { useState } from 'react';
-import ReactDOM from 'react-dom';
+import React from "react";
+import ReactDOM from "react-dom";
 
-import CircularIndicator from './components/circular-indicator';
-import SimpleButton from './components/simple-button';
+const VideoCanvas = ({ width, height, children }) => {
+  const canvas = React.useRef();
+  const render = React.useRef();
+  React.useEffect(() => {
+    render.current = children;
+  }, [children]);
 
-const Main = () => {
-  const [value, setValue] = useState(40);
-  const inc = () => setValue(Math.min(value + 10, 100));
-  const dec = () => setValue(Math.max(0, value - 10));
-  return (
-    <div>
-      <CircularIndicator value={value} size={200} thickness={10} />
-      <SimpleButton onClick={inc}>More!</SimpleButton>
-      <SimpleButton onClick={dec}>Less!</SimpleButton>
-    </div>
-  );
+  React.useEffect(() => {
+    const video = document.createElement("video");
+    video.setAttribute("playsinline", "playsinline");
+    const ctx = canvas.getContext("2d");
+    let handle;
+    let shouldDrawFrame = true
+
+    function drawFrame() {
+      ctx.drawImage(video, 0, 0, width, height);
+      const data = ctx.getImageData(0, 0, width, height);
+      render.current(data);
+      ctx.putImageData(data, 0, 0);
+      handle = requestAnimationFrame(drawFrame);
+    }
+    
+    function onLoadedMetadata () {
+      video.play();
+      if (shouldDrawFrame) drawFrame();
+    }
+    video.addEventListener('')
+    
+    navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
+      video.srcObject = stream;
+      video.addEventListen = e => {
+        
+        video.onloadedmetadata
+      };
+    });
+
+    return () => {
+      shouldDrawFrame = false;
+      cancelAnimationFrame(handle);
+    };
+  }, [canvas, render, width, height]);
+
+  return <canvas ref={canvas} width={width} height={height} />;
 };
 
-ReactDOM.render(<Main />, document.querySelector('#app'));
+const Main = () => {
+  return <div></div>;
+};
+
+ReactDOM.render(<Main />, document.querySelector("#app"));
