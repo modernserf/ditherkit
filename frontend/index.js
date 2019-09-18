@@ -234,22 +234,20 @@ const bindActionCreators = (actions, dispatch) => {
   return boundActions;
 };
 
+const offset = 64
 const encode = (state) => {
-  let str = `${String.fromCharCode(state.gain)}${String.fromCharCode(state.scale)}`
-  for (const row of state.pattern) {
-    console.log(row)
-    for (const [y, x, factor] of row) {
-  //     str += `${String.fromCharCode(y)}${String.fromCharCode(x)}${String.fromCharCode(factor)}`
-    }
+  let str = `${String.fromCharCode(state.gain + offset)}${String.fromCharCode(state.scale)}`
+  for (const [y, x, factor] of state.pattern) {
+    str += `${String.fromCharCode(y + offset)}${String.fromCharCode(x + offset)}${String.fromCharCode(factor + offset)}`
   }
   return btoa(str)
 }
 
 const decode = (str) => {
   const buf = atob(str)
-  const state = { gain: buf.charCodeAt(0) , scale: buf.charCodeAt(1), pattern: [] }
+  const state = { gain: buf.charCodeAt(0) - offset , scale: buf.charCodeAt(1), pattern: [] }
   for (let i = 2; i < buf.length; i += 3) {
-    state.pattern.push([buf.charCodeAt(i), buf.charCodeAt(i + 1), buf.charCodeAt(i + 2)])
+    state.pattern.push([buf.charCodeAt(i) - offset, buf.charCodeAt(i + 1) - offset, buf.charCodeAt(i + 2) - offset])
   }
   return state
 }
@@ -273,8 +271,7 @@ const Main = () => {
   );
   const { gain, pattern, scale } = state
   React.useEffect(() => {
-    console.log(encode(state))
-    // window.location.search = `v1=${encode(state)}`
+    history.replaceState(null, null, `/?v1=${encode(state)}`)
   }, [state])
   
   const diffs = React.useMemo(() => {
