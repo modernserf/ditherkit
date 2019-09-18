@@ -141,55 +141,65 @@ const sierra = {
 };
 
 const DiffusionMap = ({ value, onChange }) => {
-  const table = Array(8).fill(0).map(() => Array(8).fill(0))
-  const xOffset = 4
+  const table = Array(8)
+    .fill(0)
+    .map(() => Array(8).fill(0));
+  const xOffset = 4;
   for (const [y, x, factor] of value) {
-    table[y][x + xOffset] = factor
+    table[y][x + xOffset] = factor;
   }
-  const update = (x, y, factor) => {
-    table[y][x] = factor
-    const out = []
-    for (const row of table) {
-      for (const factor of row) {
-        if (factor !== 0) { 
-          out.push([y, x - xOffset, factor])
+  const update = (xNew, yNew, val) => {
+    table[yNew][xNew] = val;
+    const out = [];
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        const factor = table[y][x]
+        if (factor !== 0) {
+          out.push([y, x - xOffset, factor]);
         }
       }
     }
-    onChange(out)
-  }
-  
-  <table>
-    <tbody>
-      {table.map((row, y) => (
-        <tr key={y}>
-          {row.map((factor, x) => (
-            <td key={x}>
-              <input type="number" value={factor} onChange={(e) => update(x, y, Number(e.target.value))} />
-            </td>
-          ))}
-        </tr>
-      ))}
-    </tbody>
-  </table>
-}
+    onChange(out);
+  };
 
-
+  return (
+    <table>
+      <tbody>
+        {table.map((row, y) => (
+          <tr key={y}>
+            {row.map((factor, x) => x === xOffset && y === 0 ? (
+              <td key={x}>*</td>
+            ) : (
+              <td key={x}>
+                <input
+                  style={{ width: 30, height: 30 }}
+                  type="number"
+                  value={factor}
+                  onChange={e => update(x, y, Number(e.target.value))}
+                />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
 
 const Main = () => {
-  const width = 512
-  const height = 384
-  
+  const width = 512;
+  const height = 384;
+
   const [gain, setGain] = React.useState(0);
   const diffs = React.useMemo(() => {
     return new Int16Array(width * height);
-  }, [width, height])
-  const [pattern, setPattern] = React.useState(atkinson.pattern)
-  
+  }, [width, height]);
+  const [pattern, setPattern] = React.useState(atkinson.pattern);
+
   return (
     <div>
       <VideoCanvas width={width} height={height}>
-        {data => processDataDiffusion(data, diffs, gain, +)}
+        {data => processDataDiffusion(data, diffs, gain, { scale: 3, pattern })}
       </VideoCanvas>
       <label>
         gain{" "}
@@ -202,6 +212,7 @@ const Main = () => {
           step={16}
         />
       </label>
+      <DiffusionMap value={pattern} onChange={setPattern} />
     </div>
   );
 };
