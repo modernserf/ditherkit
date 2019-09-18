@@ -199,37 +199,62 @@ const Label = styled.label`
 
 const initialState = {
   gain: 0,
-  ...atkinson,
-}
+  ...atkinson
+};
 
-const createReducer = (byActionType) => {
-  
-}
+const createReducer = byActionType => {
+  const reducer = (state, action) => {
+    if (byActionType[action.type])
+      return byActionType[action.type](state, action.payload);
+    return state;
+  };
+  const actions = {};
+  for (const type in byActionType) {
+    actions[type] = payload => ({ type, payload });
+  }
+  return { reducer, actions };
+};
 
-const reducer = createReducer({
+const { actions, reducer } = createReducer({
   setPattern: (state, pattern) => ({ ...state, pattern }),
   setScale: (state, scale) => ({ ...state, scale }),
-  setDiffusionAlgorithm: (state, { pattern, scale }) => ({ ...state, pattern, scale }),
+  setDiffusionAlgorithm: (state, { pattern, scale }) => ({
+    ...state,
+    pattern,
+    scale
+  }),
   setGain: (state, gain) => ({ ...state, gain })
-})
+});
+
+const bindActionCreators = (actions, dispatch) => {
+  const boundActions = {};
+  for (const key in actions) {
+    boundActions[key] = payload => dispatch(actions[key](payload));
+  }
+  return boundActions;
+};
+
+const serialize = (state) => {
+  
+}
 
 const Main = () => {
   const width = 512;
   const height = 384;
-  
-  const [{ gain, pattern, scale }, dispatch] = useReducer(reducer, initialState) 
-  
 
-  const [gain, setGain] = React.useState(0);
+  const [{ gain, pattern, scale }, dispatch] = React.useReducer(
+    reducer,
+    initialState
+  );
   const diffs = React.useMemo(() => {
     return new Int16Array(width * height);
   }, [width, height]);
-  const [pattern, setPattern] = React.useState(atkinson.pattern);
-  const [scale, setScale] = React.useState(3);
-  const setDiffusionAlgorithm = ({ pattern, scale }) => {
-    setPattern(pattern);
-    setScale(scale);
-  };
+  const {
+    setPattern,
+    setScale,
+    setDiffusionAlgorithm,
+    setGain
+  } = bindActionCreators(actions, dispatch);
 
   return (
     <div>
