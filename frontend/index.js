@@ -197,7 +197,7 @@ const Label = styled.label`
   display: block;
 `;
 
-const initialState = {
+const defaultState = {
   gain: 0,
   ...atkinson
 };
@@ -234,18 +234,49 @@ const bindActionCreators = (actions, dispatch) => {
   return boundActions;
 };
 
-const serialize = (state) => {
-  
+const encode = (state) => {
+  let str = `${String.fromCharCode(state.gain)}${String.fromCharCode(state.scale)}`
+  for (const row of state.pattern) {
+    console.log(row)
+    for (const [y, x, factor] of row) {
+  //     str += `${String.fromCharCode(y)}${String.fromCharCode(x)}${String.fromCharCode(factor)}`
+    }
+  }
+  return btoa(str)
 }
+
+const decode = (str) => {
+  const buf = atob(str)
+  const state = { gain: buf.charCodeAt(0) , scale: buf.charCodeAt(1), pattern: [] }
+  for (let i = 2; i < buf.length; i += 3) {
+    state.pattern.push([buf.charCodeAt(i), buf.charCodeAt(i + 1), buf.charCodeAt(i + 2)])
+  }
+  return state
+}
+
+const initialState = (() => {
+  try {
+    const [str] = window.location.search.match(/v1=(.+)/)
+    return decode(str)
+  } catch (e) {
+    return defaultState
+  }
+})()
 
 const Main = () => {
   const width = 512;
   const height = 384;
 
-  const [{ gain, pattern, scale }, dispatch] = React.useReducer(
+  const [state, dispatch] = React.useReducer(
     reducer,
     initialState
   );
+  const { gain, pattern, scale } = state
+  React.useEffect(() => {
+    console.log(encode(state))
+    // window.location.search = `v1=${encode(state)}`
+  }, [state])
+  
   const diffs = React.useMemo(() => {
     return new Int16Array(width * height);
   }, [width, height]);
@@ -255,6 +286,7 @@ const Main = () => {
     setDiffusionAlgorithm,
     setGain
   } = bindActionCreators(actions, dispatch);
+  
 
   return (
     <div>
