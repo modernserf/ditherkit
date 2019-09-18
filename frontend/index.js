@@ -245,7 +245,7 @@ const encode = (state) => {
 
 const decode = (str) => {
   const buf = atob(str)
-  const state = { gain: buf.charCodeAt(0) - offset , scale: buf.charCodeAt(1), pattern: [] }
+  const state = { gain: (buf.charCodeAt(0) - offset)  , scale: buf.charCodeAt(1), pattern: [] }
   for (let i = 2; i < buf.length; i += 3) {
     state.pattern.push([buf.charCodeAt(i) - offset, buf.charCodeAt(i + 1) - offset, buf.charCodeAt(i + 2) - offset])
   }
@@ -288,7 +288,7 @@ const Main = () => {
   return (
     <div>
       <VideoCanvas width={width} height={height}>
-        {data => processDataDiffusion(data, diffs, gain, { scale, pattern })}
+        {data => processDataDiffusion(data, diffs, gain << 4, { scale, pattern })}
       </VideoCanvas>
       <Label>
         gain{" "}
@@ -296,9 +296,9 @@ const Main = () => {
           type="range"
           value={gain}
           onChange={e => setGain(Number(e.target.value))}
-          min={-128}
-          max={128}
-          step={16}
+          min={-8}
+          max={8}
+          step={1}
         />
       </Label>
       <Label>
