@@ -197,9 +197,28 @@ const Label = styled.label`
   display: block;
 `;
 
+const initialState = {
+  gain: 0,
+  ...atkinson,
+}
+
+const createReducer = (byActionType) => {
+  
+}
+
+const reducer = createReducer({
+  setPattern: (state, pattern) => ({ ...state, pattern }),
+  setScale: (state, scale) => ({ ...state, scale }),
+  setDiffusionAlgorithm: (state, { pattern, scale }) => ({ ...state, pattern, scale }),
+  setGain: (state, gain) => ({ ...state, gain })
+})
+
 const Main = () => {
   const width = 512;
   const height = 384;
+  
+  const [{ gain, pattern, scale }, dispatch] = useReducer(reducer, initialState) 
+  
 
   const [gain, setGain] = React.useState(0);
   const diffs = React.useMemo(() => {
