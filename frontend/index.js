@@ -153,7 +153,7 @@ const DiffusionMap = ({ value, onChange }) => {
     const out = [];
     for (let y = 0; y < 8; y++) {
       for (let x = 0; x < 8; x++) {
-        const factor = table[y][x]
+        const factor = table[y][x];
         if (factor !== 0) {
           out.push([y, x - xOffset, factor]);
         }
@@ -167,18 +167,26 @@ const DiffusionMap = ({ value, onChange }) => {
       <tbody>
         {table.map((row, y) => (
           <tr key={y}>
-            {row.map((factor, x) => x === xOffset && y === 0 ? (
-              <td key={x}>*</td>
-            ) : (
-              <td key={x}>
-                <input
-                  style={{ width: 30, height: 30 }}
-                  type="number"
-                  value={factor}
-                  onChange={e => update(x, y, Number(e.target.value))}
-                />
-              </td>
-            ))}
+            {row.map((factor, x) =>
+              x < xOffset && y === 0 ? (
+                <td key={x}>&nbsp;</td>
+              ) : x === xOffset && y === 0 ? (
+                <td key={x}>*</td>
+              ) : (
+                <td key={x}>
+                  <input
+                    style={{
+                      width: 30,
+                      height: 30,
+                      color: factor === 0 ? "#ccc" : "black"
+                    }}
+                    type="number"
+                    value={factor}
+                    onChange={e => update(x, y, Number(e.target.value))}
+                  />
+                </td>
+              )
+            )}
           </tr>
         ))}
       </tbody>
@@ -195,11 +203,12 @@ const Main = () => {
     return new Int16Array(width * height);
   }, [width, height]);
   const [pattern, setPattern] = React.useState(atkinson.pattern);
+  const [scale, setScale] = React.useState(3);
 
   return (
     <div>
       <VideoCanvas width={width} height={height}>
-        {data => processDataDiffusion(data, diffs, gain, { scale: 3, pattern })}
+        {data => processDataDiffusion(data, diffs, gain, { scale, pattern })}
       </VideoCanvas>
       <label>
         gain{" "}
@@ -212,7 +221,18 @@ const Main = () => {
           step={16}
         />
       </label>
+      <label>
+        scale{" "}
+        <input type="number" min={0} max={8} value={scale} onChange={(e) => setScale(Number(e.target.value))} />
+      </label>
       <DiffusionMap value={pattern} onChange={setPattern} />
+      <button onClick={() => {
+          setPattern(atkinson.pattern)
+          setScale(atkinson.scale)
+        }}>Atkinson</button>
+      <button>Floyd-Steinberg</button>
+      <button>Sierra</button>
+      <button>clear diffusion map</button>
     </div>
   );
 };
