@@ -144,8 +144,20 @@ const DiffusionMap = ({ value, onChange }) => {
   const table = Array(8).fill(0).map(() => Array(8).fill(0))
   const xOffset = 4
   for (const [y, x, factor] of value) {
-    table[y][x - xOffset] = factor
-  }  
+    table[y][x + xOffset] = factor
+  }
+  const update = (x, y, factor) => {
+    table[y][x] = factor
+    const out = []
+    for (const row of table) {
+      for (const factor of row) {
+        if (factor !== 0) { 
+          out.push([y, x - xOffset, factor])
+        }
+      }
+    }
+    onChange(out)
+  }
   
   <table>
     <tbody>
@@ -153,7 +165,7 @@ const DiffusionMap = ({ value, onChange }) => {
         <tr key={y}>
           {row.map((factor, x) => (
             <td key={x}>
-              <input type="number" value={factor} onChange={(e) => onChange({ y factor: }) }
+              <input type="number" value={factor} onChange={(e) => update(x, y, Number(e.target.value))} />
             </td>
           ))}
         </tr>
@@ -172,11 +184,12 @@ const Main = () => {
   const diffs = React.useMemo(() => {
     return new Int16Array(width * height);
   }, [width, height])
+  const [pattern, setPattern] = React.useState(atkinson.pattern)
   
   return (
     <div>
       <VideoCanvas width={width} height={height}>
-        {data => processDataDiffusion(data, diffs, gain, atkinson)}
+        {data => processDataDiffusion(data, diffs, gain, +)}
       </VideoCanvas>
       <label>
         gain{" "}
