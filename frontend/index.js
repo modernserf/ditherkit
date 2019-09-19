@@ -16,6 +16,31 @@ const MAX_LUMA = 768;
 
 const bayerValues = createBayer(MAX_LUMA, 5)
 
+function processDataBlueNoise(imgData, gain, pattern) {
+  const { width, height } = imgData;
+  let bufferIndex = 0;
+  const patternWidth = 64;
+  const mask = patternWidth - 1
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const r = imgData.data[bufferIndex];
+      const g = imgData.data[bufferIndex + 1];
+      const b = imgData.data[bufferIndex + 2];
+
+      const luma = r + g + b + gain;
+      const threshold = pattern[(y & mask) * patternWidth + (x & mask)];
+
+      const pixelValue = luma > threshold ? 255 : 0;
+      imgData.data[bufferIndex] = pixelValue;
+      imgData.data[bufferIndex + 1] = pixelValue;
+      imgData.data[bufferIndex + 2] = pixelValue;
+      imgData.data[bufferIndex + 3] = 255;
+
+      bufferIndex += 4;
+    }
+  }
+}
+
 function processDataOrdered(imgData, gain, bayerIndex) {
   const { width, height } = imgData;
   let bufferIndex = 0;
@@ -257,7 +282,7 @@ const Main = () => {
 
   const blueNoiseImageRef = React.useRef()
   React.useEffect(() => {
-    blueNoisePromise.then(res => blueNoiseImageRef.current = res) 
+    blueNoisePromise.then(res => blueNoiseImageRef.current = res).catch(e => alert(e))
   }, [])
   
   const [state, dispatch] = React.useReducer(
@@ -289,13 +314,15 @@ const Main = () => {
   } = bindActionCreators(actions, dispatch);
   
   const renderFn = React.useCallback((data) => {
-    if (mode === 'ordered') {
-      processDataOrdered(data, gain << 4, bayerSize)
-    } else {
-      processDataDiffusion(data, diffs, gain << 4, { scale, pattern })
+    if (blueNoiseImageRef.current) {
+      processDataBlueNoise(data, gain << 4, blueNoiseImageRef.current)
+    //if (mode === 'ordered') {
+//      processDataOrdered(data, gain << 4, bayerSize)
+    //} else {
+  //    processDataDiffusion(data, diffs, gain << 4, { scale, pattern })
+    //}
     }
   }, [diffs, gain, scale, pattern, mode, bayerSize])
-  
 
   return (
     <Layout>
