@@ -6,8 +6,8 @@ const InputBase = styled.input`
 `
 
 const distance = (x0, y0, x1, y1) => {
-  const dx = x1 - x0
-  const dy = y1 - y0
+  const dx = x0 - x1 // up = positive, down = negative
+  const dy = y1 - y0 // right = positive, left = negative
   const d = Math.hypot(dx, dy)
   const sign = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : Math.sign(dy)
   return d * sign
