@@ -41,16 +41,16 @@ const NumberCell = ({ value, onChange, min, max, ...props }) => {
       e.preventDefault()
       setStartPoint(null)
     }
-    el.addEventListener('touchstart', onTouchStart)
-    el.addEventListener('touchmove', onTouchMove)
-    el.addEventListener('touchend', onTouchEnd)
-    el.addEventListener('touchcancel', onTouchEnd)
+    el.addEventListener('touchstart', onTouchStart, { passive: false })
+    el.addEventListener('touchmove', onTouchMove, { passive: false })
+    el.addEventListener('touchend', onTouchEnd, { passive: false })
+    el.addEventListener('touchcancel', onTouchEnd, { passive: false })
     
     return () => {
-      el.removeEventListener('touchstart', onTouchStart)
-      el.removeEventListener('touchmove', onTouchMove)
-      el.removeEventListener('touchend', onTouchEnd)
-      el.removeEventListener('touchcancel', onTouchEnd)  
+      el.removeEventListener('touchstart', onTouchStart, { passive: false })
+      el.removeEventListener('touchmove', onTouchMove, { passive: false })
+      el.removeEventListener('touchend', onTouchEnd, { passive: false })
+      el.removeEventListener('touchcancel', onTouchEnd, { passive: false })
     }
   }, [ref])
   

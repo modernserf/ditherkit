@@ -266,6 +266,10 @@ const initialState = (() => {
   }
 })()
 
+const Layout = styled.div`
+  display: flex;
+`
+
 const Main = () => {
   const width = 512;
   const height = 384;
@@ -296,10 +300,11 @@ const Main = () => {
   
 
   return (
-    <div>
+    <Layout>
       <VideoCanvas width={width} height={height}>
         {data => processDataDiffusion(data, diffs, gain << 4, { scale, pattern })}
       </VideoCanvas>
+      <div>
       <Label>
         gain{" "}
         <input
@@ -335,6 +340,7 @@ const Main = () => {
         clear diffusion map
       </button>
     </div>
+    </Layout>
   );
 };
 
