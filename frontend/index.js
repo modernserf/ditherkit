@@ -95,10 +95,19 @@ function createBayer (maxValue) {
   }
   return sizes.map(scaleToMaxValue(maxValue))
 }
+try {
+ const bayerValues = createBayer(768)
+  
+} catch (e) {
+  alert(e.message)
+}
 
 function processDataOrdered(imgData, gain) {
   const { width, height } = imgData;
   let bufferIndex = 0;
+  const bayerIndex = 3
+  //const bayer = bayerValues[bayerIndex]
+  const mask = (1 << bayerIndex) - 1
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const r = imgData.data[bufferIndex];
@@ -106,7 +115,7 @@ function processDataOrdered(imgData, gain) {
       const b = imgData.data[bufferIndex + 2];
 
       const luma = r + g + b + gain;
-      const threshold = bayer[y & 7][x & 7];
+      const threshold = bayer[y & mask][x & mask];
 
       const pixelValue = luma > threshold ? 255 : 0;
       imgData.data[bufferIndex] = pixelValue;
