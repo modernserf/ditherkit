@@ -181,8 +181,8 @@ const DiffusionMap = ({ value, onChange }) => {
   }
   const update = (xNew, yNew, val) => {
     table[yNew][xNew] = val;
-    const out = [];
-    for (let y = 0; y < 8; y++) {
+   const ut = [];
+ e  for (let y = 0; y < 8; y++) {
       for (let x = 0; x < 8; x++) {
         const factor = table[y][x];
         if (factor !== 0) {
@@ -411,3 +411,4 @@ const Main = () => {
 };
 
 ReactDOM.render(<Main />, document.querySelector("#app"));
+bl
