@@ -4,6 +4,8 @@ import styled from "styled-components";
 
 import NumberCell from './number-cell'
 
+const userMediaRequest = navigator.mediaDevices.getUserMedia({ video: true })
+
 const VideoCanvas = ({ width, height, children }) => {
   const canvas = React.useRef();
   const render = React.useRef();
@@ -31,7 +33,7 @@ const VideoCanvas = ({ width, height, children }) => {
       if (shouldDrawFrame) drawFrame();
     }
 
-    navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
+    userMediaRequest.then(stream => {
       video.srcObject = stream;
       video.addEventListener("loadedmetadata", onLoadedMetadata);
     });
@@ -184,7 +186,7 @@ const DiffusionMap = ({ value, onChange }) => {
                     value={factor}
                     onChange={val => update(x, y, val)}
                     min={-8}
-                    max-
+                    max={8}
                   />
                 </td>
               )
@@ -274,7 +276,12 @@ const Main = () => {
   );
   const { gain, pattern, scale } = state
   React.useEffect(() => {
-    history.replaceState(null, null, `/?v1=${encode(state)}`)
+    try {
+      history.replaceState(null, null, `/?v1=${encode(state)}`)  
+    } catch (e) {
+      console.warn('could not encode invalid state', state)
+    }
+    
   }, [state])
   
   const diffs = React.useMemo(() => {
