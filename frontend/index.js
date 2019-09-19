@@ -138,7 +138,7 @@ function processDataDiffusion(imgData, diffs, gain, algo) {
     imgData.data[bufferIndex + 2] = pixelValue;
     imgData.data[bufferIndex + 3] = 255;
 
-    diffs[i] = diff;
+    diffs[i] = 0;
     for (let j = 0; j < algo.pattern.length; j++) {
       const { 0: y, 1: x, 2: factor } = algo.pattern[j];
       diffs[i + x + width * y] += diff * factor;
@@ -190,6 +190,7 @@ const DiffusionMap = ({ value, onChange }) => {
         }
       }
     }
+    alert(JSON.stringify(table, out))
     onChange(out);
   };
 
