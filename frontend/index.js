@@ -65,6 +65,19 @@ const bayer = [
   [192, 576, 96, 480, 168, 552, 72, 456],
   [768, 384, 672, 288, 744, 360, 648, 264]
 ];
+
+const doubleMatrix = (matrix) => {
+  const size = matrix.length
+  const out = Array(size << 1).fill().map(() => Array(size << 1).fill())
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const val = 
+      out[y][x] = matrix[y][x]    
+    }
+  }
+  return out;
+}
+
 function createBayer (size) {
   const max = size * size
   
