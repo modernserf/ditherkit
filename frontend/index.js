@@ -71,16 +71,29 @@ const doubleMatrix = (matrix) => {
   const out = Array(size << 1).fill().map(() => Array(size << 1).fill())
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const val = 
-      out[y][x] = matrix[y][x]    
+      const val = matrix[y][x] << 2
+      out[y][x] = val 
+      out[y + size][x] = val + 2
+      out[y][x + size] = val + 3
+      out[y + size][x + size] = val + 1
     }
   }
   return out;
 }
 
-function createBayer (size) {
-  const max = size * size
-  
+const scaleToMaxValue = (maxValue) => (matrix) => {
+  const maxForMatrix = matrix.length * matrix.length
+  const factor = maxValue / maxForMatrix
+  return matrix.map(row => row.map(value => value * factor)) 
+}
+
+function createBayer (maxValue) {
+  const sizes = [[1]]
+  for (let i = 0; i < 5; i++) {
+    let last = sizes[i]
+    sizes.push(doubleMatrix(last))
+  }
+  return sizes.map(scaleToMaxValue(maxValue))
 }
 
 function processDataOrdered(imgData, gain) {
