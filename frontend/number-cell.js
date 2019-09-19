@@ -6,19 +6,25 @@ const InputBase = styled.input`
 `
 
 const distance = (x0, y0, x1, y1) => {
-  const dx = x0 - x1 // up = positive, down = negative
-  const dy = y1 - y0 // right = positive, left = negative
+  const dx = x1 - x0 // left = negative, right = positive
+  const dy = y0 - y1 // down = negative, up = positive
   const d = Math.hypot(dx, dy)
   const sign = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : Math.sign(dy)
   return d * sign
 }
 
-const dragScale = 5
+const dragScale = 6
 
 // draggable number input, for easier cell manipulation on touch devices
 const NumberCell = ({ value, onChange, min, max, ...props }) => {
   const [startPoint, setStartPoint] = React.useState(null)
   const ref = React.useRef()
+  
+  const onChangeRef = React.useRef(onChange)
+  React.useEffect(() => {
+    onChangeRef.current = onChange
+  }, [onChange])
+  const onChangeProxy = (...args) => onChangeRef.current(...args) 
   
   React.useEffect(() => {
     const el = ref.current
@@ -33,7 +39,7 @@ const NumberCell = ({ value, onChange, min, max, ...props }) => {
       setStartPoint((startPoint) => {
         const { x, y, valueAtStart } = startPoint
         const d = distance(x, y, clientX, clientY)
-        onChange(valueAtStart + (d >> dragScale))
+        onChangeProxy(valueAtStart + (d >> dragScale))
         return startPoint 
       })
     }

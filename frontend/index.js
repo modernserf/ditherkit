@@ -190,7 +190,7 @@ const DiffusionMap = ({ value, onChange }) => {
         }
       }
     }
-    alert(JSON.stringify(table, out))
+    
     onChange(out);
   };
 
