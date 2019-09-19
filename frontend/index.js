@@ -6,6 +6,11 @@ import NumberCell from './number-cell'
 import RangeInput from './range-input'
 import VideoCanvas from './video-canvas'
 import createBayer from './bayer'
+import loadBlueNoiseImage from './blue-noise'
+
+const blueNoisePromise = loadBlueNoiseImage("https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2F07D4EC20-2801-4134-B374-C562B4D9032E.png")
+
+window.onerror = (e) => alert(e)
 
 const MAX_LUMA = 768;
 
@@ -250,6 +255,11 @@ const Main = () => {
   const width = 512;
   const height = 384;
 
+  const blueNoiseImageRef = React.useRef()
+  React.useEffect(() => {
+    blueNoisePromise.then(res => blueNoiseImageRef.current = res) 
+  }, [])
+  
   const [state, dispatch] = React.useReducer(
     reducer,
     initialState

@@ -1,11 +1,11 @@
-export async function loadBlueNoiseImage (src) {
+function loadBlueNoiseImage (src) {
   const img = new Image(1, 1)
   const canvas = document.createElement('canvas')
   img.crossOrigin = 'Anonymous'
   img.src = src
-  await new Promise((resolve) => {
+  return new Promise((resolve) => {
     img.onload(resolve)
-  })
+  }).then(() => {
   canvas.width = img.naturalWidth
   canvas.height = img.naturalHeight
   img.width = img.naturalWidth
@@ -20,4 +20,7 @@ export async function loadBlueNoiseImage (src) {
     grays[i] = rgb
   }
   return grays
+  })
 }
+
+export default loadBlueNoiseImage
