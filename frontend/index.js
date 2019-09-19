@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom";
 import styled from "styled-components";
 
+import NumberCell from './number-cell'
+
 const VideoCanvas = ({ width, height, children }) => {
   const canvas = React.useRef();
   const render = React.useRef();
@@ -173,15 +175,16 @@ const DiffusionMap = ({ value, onChange }) => {
                 <td key={x}>*</td>
               ) : (
                 <td key={x}>
-                  <input
+                  <NumberCell
                     style={{
                       width: 30,
                       height: 30,
                       color: factor === 0 ? "#ccc" : "black"
                     }}
-                    type="number"
                     value={factor}
-                    onChange={e => update(x, y, Number(e.target.value))}
+                    onChange={val => update(x, y, val)}
+                    min={-8}
+                    max-
                   />
                 </td>
               )
