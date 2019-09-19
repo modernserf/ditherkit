@@ -6,6 +6,11 @@ import NumberCell from './number-cell'
 
 const userMediaRequest = navigator.mediaDevices.getUserMedia({ video: true })
 
+const Canvas = styled.canvas`
+  flex: 0 0 auto;
+  display: block;
+`
+
 const VideoCanvas = ({ width, height, children }) => {
   const canvas = React.useRef();
   const render = React.useRef();
@@ -45,7 +50,7 @@ const VideoCanvas = ({ width, height, children }) => {
     };
   }, [canvas, render, width, height]);
 
-  return <canvas ref={canvas} width={width} height={height} />;
+  return <Canvas ref={canvas} width={width} height={height} />;
 };
 
 const MAX_LUMA = 768;
@@ -228,7 +233,8 @@ const { actions, reducer } = createReducer({
     pattern,
     scale
   }),
-  setGain: (state, gain) => ({ ...state, gain })
+  setGain: (state, gain) => ({ ...state, gain }),
+  setMode: (state, mode) => ({ ...state, mode }),
 });
 
 const bindActionCreators = (actions, dispatch) => {
@@ -269,6 +275,12 @@ const initialState = (() => {
 const Layout = styled.div`
   display: flex;
 `
+const ModeSection = styled.section`
+  opacity: ${({ active }) => active ? 1 : 0.5};
+  h2 {
+    opacity: 1;
+  }
+`
 
 const Main = () => {
   const width = 512;
@@ -278,7 +290,7 @@ const Main = () => {
     reducer,
     initialState
   );
-  const { gain, pattern, scale } = state
+  const { gain, pattern, scale, mode } = state
   React.useEffect(() => {
     try {
       history.replaceState(null, null, `/?v1=${encode(state)}`)  
@@ -295,14 +307,23 @@ const Main = () => {
     setPattern,
     setScale,
     setDiffusionAlgorithm,
-    setGain
+    setGain,
+    setMode
   } = bindActionCreators(actions, dispatch);
+  
+  const renderFn = React.useCallback((data) => {
+    if (mode === 'ordered') {
+      processDataOrdered(data, gain)
+    } else {
+      processDataDiffusion(data, diffs, gain << 4, { scale, pattern })
+    }
+  }, [diffs, gain, scale, pattern, mode])
   
 
   return (
     <Layout>
       <VideoCanvas width={width} height={height}>
-        {data => processDataDiffusion(data, diffs, gain << 4, { scale, pattern })}
+        {renderFn}
       </VideoCanvas>
       <div>
       <Label>
@@ -326,19 +347,27 @@ const Main = () => {
           onChange={e => setScale(Number(e.target.value))}
         />
       </Label>
-      <DiffusionMap value={pattern} onChange={setPattern} />
-      <button onClick={() => setDiffusionAlgorithm(atkinson)}>Atkinson</button>
-      <button onClick={() => setDiffusionAlgorithm(floydSteinberg)}>
-        Floyd-Steinberg
-      </button>
-      <button onClick={() => setDiffusionAlgorithm(sierra)}>Sierra</button>
-      <button
-        onClick={() => {
-          setDiffusionAlgorithm({ pattern: [], scale: 0 });
-        }}
-      >
-        clear diffusion map
-      </button>
+      <ModeSection>
+        <h2><button onClick={() => setMode('ordered')}>Enable</button> ordered dither</h2>
+        
+      </ModeSection>
+      <ModeSection>
+        <h2><button onClick={() => setMode('error')}>Enable</button> error diffusion dither</h2>
+        
+        <DiffusionMap value={pattern} onChange={setPattern} />
+        <button onClick={() => setDiffusionAlgorithm(atkinson)}>Atkinson</button>
+        <button onClick={() => setDiffusionAlgorithm(floydSteinberg)}>
+          Floyd-Steinberg
+        </button>
+        <button onClick={() => setDiffusionAlgorithm(sierra)}>Sierra</button>
+        <button
+          onClick={() => {
+            setDiffusionAlgorithm({ pattern: [], scale: 0 });
+          }}
+        >
+          clear diffusion map
+        </button>  
+      </ModeSection>
     </div>
     </Layout>
   );
