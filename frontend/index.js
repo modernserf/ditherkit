@@ -314,13 +314,12 @@ const Main = () => {
   } = bindActionCreators(actions, dispatch);
   
   const renderFn = React.useCallback((data) => {
-    if (blueNoiseImageRef.current) {
+    if (mode === 'blueNoise' && blueNoiseImageRef.current) {
       processDataBlueNoise(data, gain << 4, blueNoiseImageRef.current)
-    //if (mode === 'ordered') {
-//      processDataOrdered(data, gain << 4, bayerSize)
-    //} else {
-  //    processDataDiffusion(data, diffs, gain << 4, { scale, pattern })
-    //}
+    } else if (mode === 'ordered') {
+      processDataOrdered(data, gain << 4, bayerSize)
+    } else {
+      processDataDiffusion(data, diffs, gain << 4, { scale, pattern })
     }
   }, [diffs, gain, scale, pattern, mode, bayerSize])
 
@@ -365,6 +364,9 @@ const Main = () => {
           >
             clear diffusion map
           </button>  
+        </ModeSection>
+        <ModeSection active={mode === 'blueNoise'}>
+          <h2><button onClick={() => setMode('blueNoise')}>Enable</button> blue noise void-and-cluster</h2>
         </ModeSection>
       </Controls>
     </Layout>
