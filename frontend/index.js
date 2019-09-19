@@ -8,7 +8,6 @@ const userMediaRequest = navigator.mediaDevices.getUserMedia({ video: true })
 
 const Canvas = styled.canvas`
   flex: 0 0 auto;
-  display: block;
 `
 
 const VideoCanvas = ({ width, height, children }) => {
@@ -209,6 +208,7 @@ const Label = styled.label`
 
 const defaultState = {
   gain: 0,
+  mode: 'error',
   ...atkinson
 };
 
@@ -274,7 +274,12 @@ const initialState = (() => {
 
 const Layout = styled.div`
   display: flex;
+  align-items: flex-start;
 `
+const Controls = styled.div`
+  flex: 1 1 auto;
+`
+
 const ModeSection = styled.section`
   opacity: ${({ active }) => active ? 1 : 0.5};
   h2 {
@@ -290,7 +295,7 @@ const Main = () => {
     reducer,
     initialState
   );
-  const { gain, pattern, scale, mode } = state
+  const { gain, pattern, scale, mode = 'error' } = state
   React.useEffect(() => {
     try {
       history.replaceState(null, null, `/?v1=${encode(state)}`)  
@@ -313,7 +318,7 @@ const Main = () => {
   
   const renderFn = React.useCallback((data) => {
     if (mode === 'ordered') {
-      processDataOrdered(data, gain)
+      processDataOrdered(data, gain << 4)
     } else {
       processDataDiffusion(data, diffs, gain << 4, { scale, pattern })
     }
@@ -325,50 +330,50 @@ const Main = () => {
       <VideoCanvas width={width} height={height}>
         {renderFn}
       </VideoCanvas>
-      <div>
-      <Label>
-        gain{" "}
-        <input
-          type="range"
-          value={gain}
-          onChange={e => setGain(Number(e.target.value))}
-          min={-8}
-          max={8}
-          step={1}
-        />
-      </Label>
-      <Label>
-        scale{" "}
-        <input
-          type="number"
-          min={0}
-          max={8}
-          value={scale}
-          onChange={e => setScale(Number(e.target.value))}
-        />
-      </Label>
-      <ModeSection>
-        <h2><button onClick={() => setMode('ordered')}>Enable</button> ordered dither</h2>
+      <Controls>
+        <Label>
+          gain{" "}
+          <input
+            type="range"
+            value={gain}
+            onChange={e => setGain(Number(e.target.value))}
+            min={-8}
+            max={8}
+            step={1}
+          />
+        </Label>
         
-      </ModeSection>
-      <ModeSection>
-        <h2><button onClick={() => setMode('error')}>Enable</button> error diffusion dither</h2>
-        
-        <DiffusionMap value={pattern} onChange={setPattern} />
-        <button onClick={() => setDiffusionAlgorithm(atkinson)}>Atkinson</button>
-        <button onClick={() => setDiffusionAlgorithm(floydSteinberg)}>
-          Floyd-Steinberg
-        </button>
-        <button onClick={() => setDiffusionAlgorithm(sierra)}>Sierra</button>
-        <button
-          onClick={() => {
-            setDiffusionAlgorithm({ pattern: [], scale: 0 });
-          }}
-        >
-          clear diffusion map
-        </button>  
-      </ModeSection>
-    </div>
+        <ModeSection active={mode === 'ordered'}>
+          <h2><button onClick={() => setMode('ordered')}>Enable</button> ordered dither</h2>
+
+        </ModeSection>
+        <ModeSection active={mode === 'error'}>
+          <h2><button onClick={() => setMode('error')}>Enable</button> error diffusion dither</h2>
+          <Label>
+            scale{" "}
+            <input
+              type="number"
+              min={0}
+              max={8}
+              value={scale}
+              onChange={e => setScale(Number(e.target.value))}
+            />
+          </Label>
+          <DiffusionMap value={pattern} onChange={setPattern} />
+          <button onClick={() => setDiffusionAlgorithm(atkinson)}>Atkinson</button>
+          <button onClick={() => setDiffusionAlgorithm(floydSteinberg)}>
+            Floyd-Steinberg
+          </button>
+          <button onClick={() => setDiffusionAlgorithm(sierra)}>Sierra</button>
+          <button
+            onClick={() => {
+              setDiffusionAlgorithm({ pattern: [], scale: 0 });
+            }}
+          >
+            clear diffusion map
+          </button>  
+        </ModeSection>
+      </Controls>
     </Layout>
   );
 };
