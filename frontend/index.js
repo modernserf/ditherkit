@@ -4,88 +4,12 @@ import styled from "styled-components";
 
 import NumberCell from './number-cell'
 import RangeInput from './range-input'
-
-const userMediaRequest = navigator.mediaDevices.getUserMedia({ video: true })
-
-const Canvas = styled.canvas`
-  flex: 0 0 auto;
-`
-
-const VideoCanvas = ({ width, height, children }) => {
-  const canvas = React.useRef();
-  const render = React.useRef();
-  React.useEffect(() => {
-    render.current = children;
-  }, [children]);
-
-  React.useEffect(() => {
-    const video = document.createElement("video");
-    video.setAttribute("playsinline", "playsinline");
-    const ctx = canvas.current.getContext("2d");
-    let handle;
-    let shouldDrawFrame = true;
-
-    function drawFrame() {
-      ctx.drawImage(video, 0, 0, width, height);
-      const data = ctx.getImageData(0, 0, width, height);
-      render.current(data);
-      ctx.putImageData(data, 0, 0);
-      handle = requestAnimationFrame(drawFrame);
-    }
-
-    function onLoadedMetadata() {
-      video.play();
-      if (shouldDrawFrame) drawFrame();
-    }
-
-    userMediaRequest.then(stream => {
-      video.srcObject = stream;
-      video.addEventListener("loadedmetadata", onLoadedMetadata);
-    });
-
-    return () => {
-      shouldDrawFrame = false;
-      cancelAnimationFrame(handle);
-      video.removeEventListener("loadedmetadata", onLoadedMetadata);
-    };
-  }, [canvas, render, width, height]);
-
-  return <Canvas ref={canvas} width={width} height={height} />;
-};
+import VideoCanvas from './video-canvas'
+import createBayer from './bayer'
 
 const MAX_LUMA = 768;
 
-const doubleMatrix = (matrix) => {
-  const size = matrix.length
-  const out = Array(size << 1).fill().map(() => Array(size << 1).fill())
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const val = matrix[y][x] << 2
-      out[y][x] = val 
-      out[y + size][x] = val + 2
-      out[y][x + size] = val + 3
-      out[y + size][x + size] = val + 1
-    }
-  }
-  return out;
-}
-
-const scaleToMaxValue = (maxValue) => (matrix) => {
-  const maxForMatrix = matrix.length * matrix.length
-  const factor = maxValue / maxForMatrix
-  return matrix.map(row => row.map(value => value * factor)) 
-}
-
-function createBayer (maxValue) {
-  const sizes = [[[0]]];
-  for (let i = 0; i < 5; i++) {
-    let last = sizes[i]
-    sizes.push(doubleMatrix(last))
-  }
-  return sizes.map(scaleToMaxValue(maxValue))
-}
-
-const bayerValues = createBayer(768)
+const bayerValues = createBayer(MAX_LUMA, 5)
 
 function processDataOrdered(imgData, gain, bayerIndex) {
   const { width, height } = imgData;
@@ -181,8 +105,8 @@ const DiffusionMap = ({ value, onChange }) => {
   }
   const update = (xNew, yNew, val) => {
     table[yNew][xNew] = val;
-   const ut = [];
- e  for (let y = 0; y < 8; y++) {
+    const out = [];
+    for (let y = 0; y < 8; y++) {
       for (let x = 0; x < 8; x++) {
         const factor = table[y][x];
         if (factor !== 0) {
@@ -411,4 +335,3 @@ const Main = () => {
 };
 
 ReactDOM.render(<Main />, document.querySelector("#app"));
-bl
