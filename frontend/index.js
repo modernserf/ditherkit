@@ -93,6 +93,7 @@ function createBayer (maxValue) {
     let last = sizes[i]
     sizes.push(doubleMatrix(last))
   }
+  alert(sizes)
   return sizes.map(scaleToMaxValue(maxValue))
 }
 try {
