@@ -3,6 +3,7 @@ import ReactDOM from "react-dom";
 import styled from "styled-components";
 
 import NumberCell from './number-cell'
+import RangeInput from './range-input'
 
 const userMediaRequest = navigator.mediaDevices.getUserMedia({ video: true })
 
@@ -64,6 +65,10 @@ const bayer = [
   [192, 576, 96, 480, 168, 552, 72, 456],
   [768, 384, 672, 288, 744, 360, 648, 264]
 ];
+function createBayer (size) {
+  const max = size * size
+  
+}
 
 function processDataOrdered(imgData, gain) {
   const { width, height } = imgData;
@@ -283,7 +288,7 @@ const Controls = styled.div`
 const ModeSection = styled.section`
   opacity: ${({ active }) => active ? 1 : 0.5};
   h2 {
-    opacity: 1;
+    opacity: 1 !important;
   }
 `
 
@@ -332,11 +337,10 @@ const Main = () => {
       </VideoCanvas>
       <Controls>
         <Label>
-          gain{" "}
-          <input
-            type="range"
+          gain: {gain << 4}{" "}
+          <RangeInput
             value={gain}
-            onChange={e => setGain(Number(e.target.value))}
+            onChange={setGain}
             min={-8}
             max={8}
             step={1}
@@ -350,14 +354,8 @@ const Main = () => {
         <ModeSection active={mode === 'error'}>
           <h2><button onClick={() => setMode('error')}>Enable</button> error diffusion dither</h2>
           <Label>
-            scale{" "}
-            <input
-              type="number"
-              min={0}
-              max={8}
-              value={scale}
-              onChange={e => setScale(Number(e.target.value))}
-            />
+            scale: 1/{1 << scale} {" "}
+            <RangeInput value={scale} onChange={setScale} min={0} max={8} />
           </Label>
           <DiffusionMap value={pattern} onChange={setPattern} />
           <button onClick={() => setDiffusionAlgorithm(atkinson)}>Atkinson</button>
