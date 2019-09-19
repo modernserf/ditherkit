@@ -55,17 +55,6 @@ const VideoCanvas = ({ width, height, children }) => {
 
 const MAX_LUMA = 768;
 
-const bayer = [
-  [12, 396, 108, 492, 36, 420, 132, 516],
-  [588, 204, 684, 300, 612, 228, 708, 324],
-  [156, 540, 60, 444, 180, 564, 84, 468],
-  [732, 348, 636, 252, 756, 372, 660, 276],
-  [48, 432, 144, 528, 24, 408, 120, 504],
-  [624, 240, 720, 336, 600, 216, 696, 312],
-  [192, 576, 96, 480, 168, 552, 72, 456],
-  [768, 384, 672, 288, 744, 360, 648, 264]
-];
-
 const doubleMatrix = (matrix) => {
   const size = matrix.length
   const out = Array(size << 1).fill().map(() => Array(size << 1).fill())
@@ -88,26 +77,21 @@ const scaleToMaxValue = (maxValue) => (matrix) => {
 }
 
 function createBayer (maxValue) {
-  const sizes = [[1]]
+  const sizes = [[[0]]];
   for (let i = 0; i < 5; i++) {
     let last = sizes[i]
     sizes.push(doubleMatrix(last))
   }
-  alert(sizes)
   return sizes.map(scaleToMaxValue(maxValue))
 }
-try {
- const bayerValues = createBayer(768)
-  
-} catch (e) {
-  alert(e.message)
-}
+
+const bayerValues = createBayer(768)
 
 function processDataOrdered(imgData, gain) {
   const { width, height } = imgData;
   let bufferIndex = 0;
   const bayerIndex = 3
-  //const bayer = bayerValues[bayerIndex]
+  const bayer = bayerValues[bayerIndex]
   const mask = (1 << bayerIndex) - 1
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -250,6 +234,7 @@ const Label = styled.label`
 const defaultState = {
   gain: 0,
   mode: 'error',
+  bayerSize: 3,
   ...atkinson
 };
 
@@ -307,7 +292,10 @@ const decode = (str) => {
 const initialState = (() => {
   try {
     const [str] = window.location.search.match(/v1=(.+)/)
-    return decode(str)
+    return {
+      ...defaultState,
+      ...decode(str),
+    }
   } catch (e) {
     return defaultState
   }
@@ -328,6 +316,11 @@ const ModeSection = styled.section`
   }
 `
 
+const ValueContainer = styled.span`
+  display: inline-block;
+  width: 30px;
+`
+
 const Main = () => {
   const width = 512;
   const height = 384;
@@ -336,7 +329,7 @@ const Main = () => {
     reducer,
     initialState
   );
-  const { gain, pattern, scale, mode = 'error' } = state
+  const { gain, pattern, scale, mode, bayerSize } = state
   React.useEffect(() => {
     try {
       history.replaceState(null, null, `/?v1=${encode(state)}`)  
@@ -354,7 +347,8 @@ const Main = () => {
     setScale,
     setDiffusionAlgorithm,
     setGain,
-    setMode
+    setMode,
+    setBayer,
   } = bindActionCreators(actions, dispatch);
   
   const renderFn = React.useCallback((data) => {
@@ -373,7 +367,7 @@ const Main = () => {
       </VideoCanvas>
       <Controls>
         <Label>
-          gain: {gain << 4}{" "}
+          gain: <ValueContainer>{gain << 4}</ValueContainer>{" "}
           <RangeInput
             value={gain}
             onChange={setGain}
@@ -385,12 +379,13 @@ const Main = () => {
         
         <ModeSection active={mode === 'ordered'}>
           <h2><button onClick={() => setMode('ordered')}>Enable</button> ordered dither</h2>
-
+          matrix size: <ValueContainer>1/{1 << scale}</ValueContainer>{" "}
+          <RangeInput value={bayerSize} onChange={bayerSize} min={0} max={5} />
         </ModeSection>
         <ModeSection active={mode === 'error'}>
           <h2><button onClick={() => setMode('error')}>Enable</button> error diffusion dither</h2>
           <Label>
-            scale: 1/{1 << scale} {" "}
+            scale: <ValueContainer>1/{1 << scale}</ValueContainer>{" "}
             <RangeInput value={scale} onChange={setScale} min={0} max={8} />
           </Label>
           <DiffusionMap value={pattern} onChange={setPattern} />
