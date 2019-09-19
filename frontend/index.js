@@ -87,10 +87,9 @@ function createBayer (maxValue) {
 
 const bayerValues = createBayer(768)
 
-function processDataOrdered(imgData, gain) {
+function processDataOrdered(imgData, gain, bayerIndex) {
   const { width, height } = imgData;
   let bufferIndex = 0;
-  const bayerIndex = 3
   const bayer = bayerValues[bayerIndex]
   const mask = (1 << bayerIndex) - 1
   for (let y = 0; y < height; y++) {
@@ -261,6 +260,7 @@ const { actions, reducer } = createReducer({
   }),
   setGain: (state, gain) => ({ ...state, gain }),
   setMode: (state, mode) => ({ ...state, mode }),
+  setBayerSize: (state, bayerSize) => ({ ...state, bayerSize }),
 });
 
 const bindActionCreators = (actions, dispatch) => {
@@ -330,6 +330,7 @@ const Main = () => {
     initialState
   );
   const { gain, pattern, scale, mode, bayerSize } = state
+  /*
   React.useEffect(() => {
     try {
       history.replaceState(null, null, `/?v1=${encode(state)}`)  
@@ -338,6 +339,7 @@ const Main = () => {
     }
     
   }, [state])
+  */
   
   const diffs = React.useMemo(() => {
     return new Int16Array(width * height);
@@ -348,16 +350,16 @@ const Main = () => {
     setDiffusionAlgorithm,
     setGain,
     setMode,
-    setBayer,
+    setBayerSize,
   } = bindActionCreators(actions, dispatch);
   
   const renderFn = React.useCallback((data) => {
     if (mode === 'ordered') {
-      processDataOrdered(data, gain << 4)
+      processDataOrdered(data, gain << 4, bayerSize)
     } else {
       processDataDiffusion(data, diffs, gain << 4, { scale, pattern })
     }
-  }, [diffs, gain, scale, pattern, mode])
+  }, [diffs, gain, scale, pattern, mode, bayerSize])
   
 
   return (
@@ -379,8 +381,8 @@ const Main = () => {
         
         <ModeSection active={mode === 'ordered'}>
           <h2><button onClick={() => setMode('ordered')}>Enable</button> ordered dither</h2>
-          matrix size: <ValueContainer>1/{1 << scale}</ValueContainer>{" "}
-          <RangeInput value={bayerSize} onChange={bayerSize} min={0} max={5} />
+          matrix size: <ValueContainer>{1 << bayerSize}</ValueContainer>{" "}
+          <RangeInput value={bayerSize} onChange={setBayerSize} min={0} max={bayerValues.length} />
         </ModeSection>
         <ModeSection active={mode === 'error'}>
           <h2><button onClick={() => setMode('error')}>Enable</button> error diffusion dither</h2>
