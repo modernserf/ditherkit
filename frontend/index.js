@@ -55,30 +55,36 @@ const clamp = (min, max, value) => {
   return value;
 };
 
-function processDataDiffusion(imgData, diffs, gain, algo) {
+function processDataDiffusion(imgData, diffs, gain, algo, zigzag) {
   const { width, height } = imgData;
-  for (let i = 0; i < width * height; i += 1) {
-    const bufferIndex = i << 2;
-    const r = imgData.data[bufferIndex];
-    const g = imgData.data[bufferIndex + 1];
-    const b = imgData.data[bufferIndex + 2];
 
-    const err = diffs[i] >> algo.scale;
-    const luma = clamp(0, MAX_LUMA - 1, r + g + b + err + gain);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = ((y * width) + (y & 1 ? width - x : x))
+      const bufferIndex = i << 2
+      
+      const r = imgData.data[bufferIndex];
+      const g = imgData.data[bufferIndex + 1];
+      const b = imgData.data[bufferIndex + 2];
 
-    const threshold = MAX_LUMA >> 1;
-    const diff = luma <= threshold ? luma : luma - MAX_LUMA;
+      const err = diffs[i] >> algo.scale;
+      const luma = clamp(0, MAX_LUMA - 1, r + g + b + err + gain);
 
-    const pixelValue = diff < 0 ? 255 : 0;
-    imgData.data[bufferIndex] = pixelValue;
-    imgData.data[bufferIndex + 1] = pixelValue;
-    imgData.data[bufferIndex + 2] = pixelValue;
-    imgData.data[bufferIndex + 3] = 255;
+      const threshold = MAX_LUMA >> 1;
+      const diff = luma <= threshold ? luma : luma - MAX_LUMA;
 
-    diffs[i] = 0;
-    for (let j = 0; j < algo.pattern.length; j++) {
-      const { 0: y, 1: x, 2: factor } = algo.pattern[j];
-      diffs[i + x + width * y] += diff * factor;
+      const pixelValue = diff < 0 ? 255 : 0;
+      
+      imgData.data[bufferIndex] = pixelValue;
+      imgData.data[bufferIndex + 1] = pixelValue;
+      imgData.data[bufferIndex + 2] = pixelValue;
+      imgData.data[bufferIndex + 3] = 255;
+
+      diffs[i] = 0;
+      for (let j = 0; j < algo.pattern.length; j++) {
+        const { 0: y, 1: x, 2: factor } = algo.pattern[j];
+        diffs[i + x + width * y] += diff * factor;
+      }
     }
   }
 }
