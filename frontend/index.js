@@ -15,8 +15,7 @@ const blueNoiseImages = [
   "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_35.png?v=1568948560025",
   "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_15.png",
   "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_0.png?v=1568948647132"
-].map(loadBlueNoiseImage)
-
+].map(loadBlueNoiseImage);
 
 window.onerror = e => alert(e);
 
@@ -24,7 +23,7 @@ const MAX_LUMA = 768;
 
 const bayerValues = createBayer(MAX_LUMA, 4);
 
-function processDataOrdered(imgData, gain, pattern) {
+function processDataOrdered(imgData, gain, pattern, contrast) {
   const { width, height } = imgData;
   let bufferIndex = 0;
   const mask = pattern.length - 1;
@@ -35,10 +34,10 @@ function processDataOrdered(imgData, gain, pattern) {
       const b = imgData.data[bufferIndex + 2];
 
       let luma = r + g + b + gain;
-      const threshold = pattern[y & mask][x & mask];
       // contrast
-      luma += (luma - 384) << 1
-      
+      luma += (luma - 384) >> (9 - contrast);
+      const threshold = pattern[y & mask][x & mask];
+
       const pixelValue = luma > threshold ? 255 : 0;
       imgData.data[bufferIndex] = pixelValue;
       imgData.data[bufferIndex + 1] = pixelValue;
@@ -145,7 +144,7 @@ const { actions, reducer } = createReducer({
   setGain: (state, gain) => ({ ...state, gain }),
   setMode: (state, mode) => ({ ...state, mode }),
   setBayerSize: (state, bayerSize) => ({ ...state, bayerSize }),
-  setBlueNoiseSize: (state, blueNoiseSize) => ({ ...state, blueNoiseSize }),
+  setBlueNoiseSize: (state, blueNoiseSize) => ({ ...state, blueNoiseSize })
 });
 
 const bindActionCreators = (actions, dispatch) => {
@@ -224,8 +223,7 @@ const Main = () => {
 
   const blueNoiseImageRef = React.useRef();
   React.useEffect(() => {
-    Promise.all(blueNoiseImages)
-      .then(res => (blueNoiseImageRef.current = res))
+    Promise.all(blueNoiseImages).then(res => (blueNoiseImageRef.current = res));
   }, []);
 
   const [state, dispatch] = React.useReducer(reducer, initialState);
@@ -253,18 +251,24 @@ const Main = () => {
     setBayerSize,
     setBlueNoiseSize
   } = bindActionCreators(actions, dispatch);
+  const [contrast, setContrast] = React.useState(0);
 
   const renderFn = React.useCallback(
     data => {
       if (mode === "blueNoise" && blueNoiseImageRef.current) {
-        processDataOrdered(data, gain << 4, blueNoiseImageRef.current[blueNoiseSize]);
+        processDataOrdered(
+          data,
+          gain << 4,
+          blueNoiseImageRef.current[blueNoiseSize],
+          contrast
+        );
       } else if (mode === "ordered") {
-        processDataOrdered(data, gain << 4, bayerValues[bayerSize]);
+        processDataOrdered(data, gain << 4, bayerValues[bayerSize], contrast);
       } else {
         processDataDiffusion(data, diffs, gain << 4, { scale, pattern });
       }
     },
-    [diffs, gain, scale, pattern, mode, bayerSize, blueNoiseSize]
+    [diffs, gain, scale, pattern, mode, bayerSize, blueNoiseSize, contrast]
   );
 
   return (
@@ -296,6 +300,15 @@ const Main = () => {
             min={0}
             max={bayerValues.length - 1}
           />
+          <Label>
+            contrast: <ValueContainer>{contrast}</ValueContainer>{" "}
+            <RangeInput
+              value={contrast}
+              onChange={setContrast}
+              min={0}
+              max={9}
+            />
+          </Label>
         </ModeSection>
         <ModeSection active={mode === "error"}>
           <h2>
@@ -327,13 +340,25 @@ const Main = () => {
             <button onClick={() => setMode("blueNoise")}>Enable</button> blue
             noise void-and-cluster
           </h2>
-          matrix size: <ValueContainer>{1 << (blueNoiseSize + 4)}</ValueContainer>{" "}
-          <RangeInput
-            value={blueNoiseSize}
-            onChange={setBlueNoiseSize}
-            min={0}
-            max={blueNoiseImages.length - 1}
-          />
+          <Label>
+            matrix size:{" "}
+            <ValueContainer>{1 << (blueNoiseSize + 4)}</ValueContainer>{" "}
+            <RangeInput
+              value={blueNoiseSize}
+              onChange={setBlueNoiseSize}
+              min={0}
+              max={blueNoiseImages.length - 1}
+            />
+          </Label>
+          <Label>
+            contrast: <ValueContainer>{contrast}</ValueContainer>{" "}
+            <RangeInput
+              value={contrast}
+              onChange={setContrast}
+              min={0}
+              max={9}
+            />
+          </Label>
         </ModeSection>
       </Controls>
     </Layout>
