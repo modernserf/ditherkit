@@ -15,12 +15,8 @@ const blueNoiseImages = [
   "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_35.png?v=1568948560025",
   "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_15.png",
   "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_0.png?v=1568948647132"
-]
+].map(loadBlueNoiseImage)
 
-
-const blueNoisePromise = loadBlueNoiseImage(
-  blueNoiseImages[4]
-);
 
 window.onerror = e => alert(e);
 
@@ -40,7 +36,9 @@ function processDataOrdered(imgData, gain, pattern) {
 
       let luma = r + g + b + gain;
       const threshold = pattern[y & mask][x & mask];
-
+      // contrast
+      luma += (luma - 384) << 1
+      
       const pixelValue = luma > threshold ? 255 : 0;
       imgData.data[bufferIndex] = pixelValue;
       imgData.data[bufferIndex + 1] = pixelValue;
@@ -119,6 +117,7 @@ const defaultState = {
   gain: 0,
   mode: "error",
   bayerSize: 3,
+  blueNoiseSize: 3,
   ...atkinson
 };
 
@@ -145,7 +144,8 @@ const { actions, reducer } = createReducer({
   }),
   setGain: (state, gain) => ({ ...state, gain }),
   setMode: (state, mode) => ({ ...state, mode }),
-  setBayerSize: (state, bayerSize) => ({ ...state, bayerSize })
+  setBayerSize: (state, bayerSize) => ({ ...state, bayerSize }),
+  setBlueNoiseSize: (state, blueNoiseSize) => ({ ...state, blueNoiseSize }),
 });
 
 const bindActionCreators = (actions, dispatch) => {
@@ -224,13 +224,12 @@ const Main = () => {
 
   const blueNoiseImageRef = React.useRef();
   React.useEffect(() => {
-    blueNoisePromise
+    Promise.all(blueNoiseImages)
       .then(res => (blueNoiseImageRef.current = res))
-      .catch(e => alert(e));
   }, []);
 
   const [state, dispatch] = React.useReducer(reducer, initialState);
-  const { gain, pattern, scale, mode, bayerSize } = state;
+  const { gain, pattern, scale, mode, bayerSize, blueNoiseSize } = state;
   /*
   React.useEffect(() => {
     try {
@@ -251,20 +250,21 @@ const Main = () => {
     setDiffusionAlgorithm,
     setGain,
     setMode,
-    setBayerSize
+    setBayerSize,
+    setBlueNoiseSize
   } = bindActionCreators(actions, dispatch);
 
   const renderFn = React.useCallback(
     data => {
       if (mode === "blueNoise" && blueNoiseImageRef.current) {
-        processDataOrdered(data, gain << 4, blueNoiseImageRef.current);
+        processDataOrdered(data, gain << 4, blueNoiseImageRef.current[blueNoiseSize]);
       } else if (mode === "ordered") {
         processDataOrdered(data, gain << 4, bayerValues[bayerSize]);
       } else {
         processDataDiffusion(data, diffs, gain << 4, { scale, pattern });
       }
     },
-    [diffs, gain, scale, pattern, mode, bayerSize]
+    [diffs, gain, scale, pattern, mode, bayerSize, blueNoiseSize]
   );
 
   return (
@@ -327,6 +327,13 @@ const Main = () => {
             <button onClick={() => setMode("blueNoise")}>Enable</button> blue
             noise void-and-cluster
           </h2>
+          matrix size: <ValueContainer>{1 << (blueNoiseSize + 4)}</ValueContainer>{" "}
+          <RangeInput
+            value={blueNoiseSize}
+            onChange={setBlueNoiseSize}
+            min={0}
+            max={blueNoiseImages.length - 1}
+          />
         </ModeSection>
       </Controls>
     </Layout>

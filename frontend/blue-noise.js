@@ -22,11 +22,7 @@ function loadBlueNoiseImage(src) {
       for (let x = 0; x < width; x++) {
         const i = (y * width + x) * 4;
         const r = imgData.data[i];
-        const g = imgData.data[i + 1];
-        const b = imgData.data[i + 2];
-        const a = 0 //imgData.data[i + 3];
-        const luma = r + g + b + a;      
-        grays[y][x] = luma;
+        grays[y][x] = r * 3;
         
       }
     }
