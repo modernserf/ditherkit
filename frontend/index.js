@@ -35,7 +35,7 @@ function processDataOrdered(imgData, gain, pattern, contrast) {
 
       let luma = r + g + b + gain;
       // contrast
-      luma += (luma - 384) >> (9 - contrast);
+      luma += ((luma - 384) >> 4) * contrast;
       const threshold = pattern[y & mask][x & mask];
 
       const pixelValue = luma > threshold ? 255 : 0;
@@ -306,7 +306,7 @@ const Main = () => {
               value={contrast}
               onChange={setContrast}
               min={0}
-              max={9}
+              max={16}
             />
           </Label>
         </ModeSection>
@@ -356,7 +356,7 @@ const Main = () => {
               value={contrast}
               onChange={setContrast}
               min={0}
-              max={9}
+              max={16}
             />
           </Label>
         </ModeSection>
