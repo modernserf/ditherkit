@@ -253,7 +253,7 @@ const Main = () => {
     setBlueNoiseSize
   } = bindActionCreators(actions, dispatch);
   const [contrast, setContrast] = React.useState(0);
-  const [noise,]
+  const [random, setRandom] = React.useState(false);
 
   const renderFn = data => {
     if (mode === "blueNoise" && blueNoiseImageRef.current) {
@@ -262,7 +262,7 @@ const Main = () => {
         gain << 4,
         blueNoiseImageRef.current[blueNoiseSize],
         contrast,
-        Math.floor(Math.random() * 256)
+        random && Math.floor(Math.random() * 256)
       );
     } else if (mode === "ordered") {
       processDataOrdered(data, gain << 4, bayerValues[bayerSize], contrast);
@@ -358,6 +358,9 @@ const Main = () => {
               min={0}
               max={16}
             />
+          </Label>
+          <Label>
+            randomize: <input type="checkbox" value={random} onChange={e => setRandom(e.target.checked)} /> 
           </Label>
         </ModeSection>
       </Controls>
