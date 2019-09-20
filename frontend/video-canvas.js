@@ -1,11 +1,11 @@
 import React from "react";
 import styled from "styled-components";
 
-const userMediaRequest = navigator.mediaDevices.getUserMedia({ video: true })
+const userMediaRequest = navigator.mediaDevices.getUserMedia({ video: true });
 
 const Canvas = styled.canvas`
   flex: 0 0 auto;
-`
+`;
 
 const VideoCanvas = ({ width, height, children }) => {
   const canvas = React.useRef();
@@ -49,4 +49,4 @@ const VideoCanvas = ({ width, height, children }) => {
   return <Canvas ref={canvas} width={width} height={height} />;
 };
 
-export default VideoCanvas
+export default VideoCanvas;

@@ -2,25 +2,27 @@ import React from "react";
 import ReactDOM from "react-dom";
 import styled from "styled-components";
 
-import NumberCell from './number-cell'
-import RangeInput from './range-input'
-import VideoCanvas from './video-canvas'
-import createBayer from './bayer'
-import loadBlueNoiseImage from './blue-noise'
+import NumberCell from "./number-cell";
+import RangeInput from "./range-input";
+import VideoCanvas from "./video-canvas";
+import createBayer from "./bayer";
+import loadBlueNoiseImage from "./blue-noise";
 
-const blueNoisePromise = loadBlueNoiseImage("https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2F07D4EC20-2801-4134-B374-C562B4D9032E.png")
+const blueNoisePromise = loadBlueNoiseImage(
+  "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2F07D4EC20-2801-4134-B374-C562B4D9032E.png"
+);
 
-window.onerror = (e) => alert(e)
+window.onerror = e => alert(e);
 
 const MAX_LUMA = 768;
 
-const bayerValues = createBayer(MAX_LUMA, 5)
+const bayerValues = createBayer(MAX_LUMA, 4);
+console.log(bayerValues)
 
-function processDataBlueNoise(imgData, gain, pattern) {
+function processDataOrdered(imgData, gain, pattern) {
   const { width, height } = imgData;
   let bufferIndex = 0;
-  const patternWidth = 64;
-  const mask = patternWidth - 1
+  const mask = pattern.length - 1;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const r = imgData.data[bufferIndex];
@@ -28,32 +30,7 @@ function processDataBlueNoise(imgData, gain, pattern) {
       const b = imgData.data[bufferIndex + 2];
 
       const luma = r + g + b + gain;
-      const threshold = pattern[(y & mask) * patternWidth + (x & mask)];
-
-      const pixelValue = luma > threshold ? 255 : 0;
-      imgData.data[bufferIndex] = pixelValue;
-      imgData.data[bufferIndex + 1] = pixelValue;
-      imgData.data[bufferIndex + 2] = pixelValue;
-      imgData.data[bufferIndex + 3] = 255;
-
-      bufferIndex += 4;
-    }
-  }
-}
-
-function processDataOrdered(imgData, gain, bayerIndex) {
-  const { width, height } = imgData;
-  let bufferIndex = 0;
-  const bayer = bayerValues[bayerIndex]
-  const mask = (1 << bayerIndex) - 1
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const r = imgData.data[bufferIndex];
-      const g = imgData.data[bufferIndex + 1];
-      const b = imgData.data[bufferIndex + 2];
-
-      const luma = r + g + b + gain;
-      const threshold = bayer[y & mask][x & mask];
+      const threshold = pattern[y & mask][x & mask];
 
       const pixelValue = luma > threshold ? 255 : 0;
       imgData.data[bufferIndex] = pixelValue;
@@ -144,7 +121,7 @@ const DiffusionMap = ({ value, onChange }) => {
         }
       }
     }
-    
+
     onChange(out);
   };
 
@@ -187,7 +164,7 @@ const Label = styled.label`
 
 const defaultState = {
   gain: 0,
-  mode: 'error',
+  mode: "error",
   bayerSize: 3,
   ...atkinson
 };
@@ -215,7 +192,7 @@ const { actions, reducer } = createReducer({
   }),
   setGain: (state, gain) => ({ ...state, gain }),
   setMode: (state, mode) => ({ ...state, mode }),
-  setBayerSize: (state, bayerSize) => ({ ...state, bayerSize }),
+  setBayerSize: (state, bayerSize) => ({ ...state, bayerSize })
 });
 
 const bindActionCreators = (actions, dispatch) => {
@@ -226,70 +203,81 @@ const bindActionCreators = (actions, dispatch) => {
   return boundActions;
 };
 
-const offset = 64
-const encode = (state) => {
-  let str = `${String.fromCharCode(state.gain + offset)}${String.fromCharCode(state.scale)}`
+const offset = 64;
+const encode = state => {
+  let str = `${String.fromCharCode(state.gain + offset)}${String.fromCharCode(
+    state.scale
+  )}`;
   for (const [y, x, factor] of state.pattern) {
-    str += `${String.fromCharCode(y + offset)}${String.fromCharCode(x + offset)}${String.fromCharCode(factor + offset)}`
+    str += `${String.fromCharCode(y + offset)}${String.fromCharCode(
+      x + offset
+    )}${String.fromCharCode(factor + offset)}`;
   }
-  return btoa(str)
-}
+  return btoa(str);
+};
 
-const decode = (str) => {
-  const buf = atob(str)
-  const state = { gain: (buf.charCodeAt(0) - offset)  , scale: buf.charCodeAt(1), pattern: [] }
+const decode = str => {
+  const buf = atob(str);
+  const state = {
+    gain: buf.charCodeAt(0) - offset,
+    scale: buf.charCodeAt(1),
+    pattern: []
+  };
   for (let i = 2; i < buf.length; i += 3) {
-    state.pattern.push([buf.charCodeAt(i) - offset, buf.charCodeAt(i + 1) - offset, buf.charCodeAt(i + 2) - offset])
+    state.pattern.push([
+      buf.charCodeAt(i) - offset,
+      buf.charCodeAt(i + 1) - offset,
+      buf.charCodeAt(i + 2) - offset
+    ]);
   }
-  return state
-}
+  return state;
+};
 
 const initialState = (() => {
   try {
-    const [str] = window.location.search.match(/v1=(.+)/)
+    const [str] = window.location.search.match(/v1=(.+)/);
     return {
       ...defaultState,
-      ...decode(str),
-    }
+      ...decode(str)
+    };
   } catch (e) {
-    return defaultState
+    return defaultState;
   }
-})()
+})();
 
 const Layout = styled.div`
   display: flex;
   align-items: flex-start;
-`
+`;
 const Controls = styled.div`
   flex: 1 1 auto;
-`
+`;
 
 const ModeSection = styled.section`
-  opacity: ${({ active }) => active ? 1 : 0.5};
+  opacity: ${({ active }) => (active ? 1 : 0.5)};
   h2 {
     opacity: 1 !important;
   }
-`
+`;
 
 const ValueContainer = styled.span`
   display: inline-block;
   width: 30px;
-`
+`;
 
 const Main = () => {
   const width = 512;
   const height = 384;
 
-  const blueNoiseImageRef = React.useRef()
+  const blueNoiseImageRef = React.useRef();
   React.useEffect(() => {
-    blueNoisePromise.then(res => blueNoiseImageRef.current = res).catch(e => alert(e))
-  }, [])
-  
-  const [state, dispatch] = React.useReducer(
-    reducer,
-    initialState
-  );
-  const { gain, pattern, scale, mode, bayerSize } = state
+    blueNoisePromise
+      .then(res => (blueNoiseImageRef.current = res))
+      .catch(e => alert(e));
+  }, []);
+
+  const [state, dispatch] = React.useReducer(reducer, initialState);
+  const { gain, pattern, scale, mode, bayerSize } = state;
   /*
   React.useEffect(() => {
     try {
@@ -300,7 +288,7 @@ const Main = () => {
     
   }, [state])
   */
-  
+
   const diffs = React.useMemo(() => {
     return new Int16Array(width * height);
   }, [width, height]);
@@ -310,18 +298,21 @@ const Main = () => {
     setDiffusionAlgorithm,
     setGain,
     setMode,
-    setBayerSize,
+    setBayerSize
   } = bindActionCreators(actions, dispatch);
-  
-  const renderFn = React.useCallback((data) => {
-    if (mode === 'blueNoise' && blueNoiseImageRef.current) {
-      processDataBlueNoise(data, gain << 4, blueNoiseImageRef.current)
-    } else if (mode === 'ordered') {
-      processDataOrdered(data, gain << 4, bayerSize)
-    } else {
-      processDataDiffusion(data, diffs, gain << 4, { scale, pattern })
-    }
-  }, [diffs, gain, scale, pattern, mode, bayerSize])
+
+  const renderFn = React.useCallback(
+    data => {
+      if (mode === "blueNoise" && blueNoiseImageRef.current) {
+        processDataOrdered(data, gain << 4, blueNoiseImageRef.current);
+      } else if (mode === "ordered") {
+        processDataOrdered(data, gain << 4, bayerValues[bayerSize]);
+      } else {
+        processDataDiffusion(data, diffs, gain << 4, { scale, pattern });
+      }
+    },
+    [diffs, gain, scale, pattern, mode, bayerSize]
+  );
 
   return (
     <Layout>
@@ -339,20 +330,33 @@ const Main = () => {
             step={1}
           />
         </Label>
-        
-        <ModeSection active={mode === 'ordered'}>
-          <h2><button onClick={() => setMode('ordered')}>Enable</button> ordered dither</h2>
+
+        <ModeSection active={mode === "ordered"}>
+          <h2>
+            <button onClick={() => setMode("ordered")}>Enable</button> ordered
+            dither
+          </h2>
           matrix size: <ValueContainer>{1 << bayerSize}</ValueContainer>{" "}
-          <RangeInput value={bayerSize} onChange={setBayerSize} min={0} max={bayerValues.length} />
+          <RangeInput
+            value={bayerSize}
+            onChange={setBayerSize}
+            min={0}
+            max={bayerValues.length - 1}
+          />
         </ModeSection>
-        <ModeSection active={mode === 'error'}>
-          <h2><button onClick={() => setMode('error')}>Enable</button> error diffusion dither</h2>
+        <ModeSection active={mode === "error"}>
+          <h2>
+            <button onClick={() => setMode("error")}>Enable</button> error
+            diffusion dither
+          </h2>
           <Label>
             scale: <ValueContainer>1/{1 << scale}</ValueContainer>{" "}
             <RangeInput value={scale} onChange={setScale} min={0} max={8} />
           </Label>
           <DiffusionMap value={pattern} onChange={setPattern} />
-          <button onClick={() => setDiffusionAlgorithm(atkinson)}>Atkinson</button>
+          <button onClick={() => setDiffusionAlgorithm(atkinson)}>
+            Atkinson
+          </button>
           <button onClick={() => setDiffusionAlgorithm(floydSteinberg)}>
             Floyd-Steinberg
           </button>
@@ -363,10 +367,13 @@ const Main = () => {
             }}
           >
             clear diffusion map
-          </button>  
+          </button>
         </ModeSection>
-        <ModeSection active={mode === 'blueNoise'}>
-          <h2><button onClick={() => setMode('blueNoise')}>Enable</button> blue noise void-and-cluster</h2>
+        <ModeSection active={mode === "blueNoise"}>
+          <h2>
+            <button onClick={() => setMode("blueNoise")}>Enable</button> blue
+            noise void-and-cluster
+          </h2>
         </ModeSection>
       </Controls>
     </Layout>
