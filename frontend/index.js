@@ -2,11 +2,11 @@ import React from "react";
 import ReactDOM from "react-dom";
 import styled from "styled-components";
 
-import NumberCell from "./number-cell";
 import RangeInput from "./range-input";
 import VideoCanvas from "./video-canvas";
 import createBayer from "./bayer";
 import loadBlueNoiseImage from "./blue-noise";
+import DiffusionMap from "./diffusion-map";
 
 const blueNoisePromise = loadBlueNoiseImage(
   "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2F07D4EC20-2801-4134-B374-C562B4D9032E.png"
@@ -17,7 +17,6 @@ window.onerror = e => alert(e);
 const MAX_LUMA = 768;
 
 const bayerValues = createBayer(MAX_LUMA, 4);
-console.log(bayerValues)
 
 function processDataOrdered(imgData, gain, pattern) {
   const { width, height } = imgData;
@@ -100,62 +99,6 @@ const sierra = {
     [2, 0, 3],
     [2, 1, 2]
   ]
-};
-
-const DiffusionMap = ({ value, onChange }) => {
-  const table = Array(8)
-    .fill(0)
-    .map(() => Array(8).fill(0));
-  const xOffset = 4;
-  for (const [y, x, factor] of value) {
-    table[y][x + xOffset] = factor;
-  }
-  const update = (xNew, yNew, val) => {
-    table[yNew][xNew] = val;
-    const out = [];
-    for (let y = 0; y < 8; y++) {
-      for (let x = 0; x < 8; x++) {
-        const factor = table[y][x];
-        if (factor !== 0) {
-          out.push([y, x - xOffset, factor]);
-        }
-      }
-    }
-
-    onChange(out);
-  };
-
-  return (
-    <table>
-      <tbody>
-        {table.map((row, y) => (
-          <tr key={y}>
-            {row.map((factor, x) =>
-              x < xOffset && y === 0 ? (
-                <td key={x}>&nbsp;</td>
-              ) : x === xOffset && y === 0 ? (
-                <td key={x}>*</td>
-              ) : (
-                <td key={x}>
-                  <NumberCell
-                    style={{
-                      width: 30,
-                      height: 30,
-                      color: factor === 0 ? "#ccc" : "black"
-                    }}
-                    value={factor}
-                    onChange={val => update(x, y, val)}
-                    min={-8}
-                    max={8}
-                  />
-                </td>
-              )
-            )}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
 };
 
 const Label = styled.label`
