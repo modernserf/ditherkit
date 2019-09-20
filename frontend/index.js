@@ -23,11 +23,12 @@ const MAX_LUMA = 768;
 
 const bayerValues = createBayer(MAX_LUMA, 4);
 
-function processDataOrdered(imgData, gain, pattern, contrast) {
+function processDataOrdered(imgData, gain, pattern, contrast, yOffset = 0) {
   const { width, height } = imgData;
   let bufferIndex = 0;
   const mask = pattern.length - 1;
-  for (let y = 0; y < height; y++) {
+  for (let y0 = 0; y0 < height; y0++) {
+    let y = (y0 + yOffset) % pattern.length;
     for (let x = 0; x < width; x++) {
       const r = imgData.data[bufferIndex];
       const g = imgData.data[bufferIndex + 1];
@@ -252,24 +253,23 @@ const Main = () => {
     setBlueNoiseSize
   } = bindActionCreators(actions, dispatch);
   const [contrast, setContrast] = React.useState(0);
+  const [noise,]
 
-  const renderFn = React.useCallback(
-    data => {
-      if (mode === "blueNoise" && blueNoiseImageRef.current) {
-        processDataOrdered(
-          data,
-          gain << 4,
-          blueNoiseImageRef.current[blueNoiseSize],
-          contrast
-        );
-      } else if (mode === "ordered") {
-        processDataOrdered(data, gain << 4, bayerValues[bayerSize], contrast);
-      } else {
-        processDataDiffusion(data, diffs, gain << 4, { scale, pattern });
-      }
-    },
-    [diffs, gain, scale, pattern, mode, bayerSize, blueNoiseSize, contrast]
-  );
+  const renderFn = data => {
+    if (mode === "blueNoise" && blueNoiseImageRef.current) {
+      processDataOrdered(
+        data,
+        gain << 4,
+        blueNoiseImageRef.current[blueNoiseSize],
+        contrast,
+        Math.floor(Math.random() * 256)
+      );
+    } else if (mode === "ordered") {
+      processDataOrdered(data, gain << 4, bayerValues[bayerSize], contrast);
+    } else {
+      processDataDiffusion(data, diffs, gain << 4, { scale, pattern });
+    }
+  };
 
   return (
     <Layout>
