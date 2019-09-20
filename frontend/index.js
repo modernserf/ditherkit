@@ -39,12 +39,7 @@ function processDataOrdered(imgData, gain, pattern) {
       const b = imgData.data[bufferIndex + 2];
 
       let luma = r + g + b + gain;
-      // contrast
-      
-      
       const threshold = pattern[y & mask][x & mask];
-      //contrast
-      luma += (luma - threshold) >> 1
 
       const pixelValue = luma > threshold ? 255 : 0;
       imgData.data[bufferIndex] = pixelValue;

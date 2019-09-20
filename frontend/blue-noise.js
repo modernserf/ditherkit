@@ -15,7 +15,6 @@ function loadBlueNoiseImage(src) {
     const ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0);
     const imgData = ctx.getImageData(0, 0, width, height);
-    let max = 0
     const grays = Array(height)
       .fill()
       .map(() => Array(width).fill(0));
@@ -25,13 +24,12 @@ function loadBlueNoiseImage(src) {
         const r = imgData.data[i];
         const g = imgData.data[i + 1];
         const b = imgData.data[i + 2];
-        const luma = r + g + b;
-        if (luma > max) max = luma
+        const a = 0 //imgData.data[i + 3];
+        const luma = r + g + b + a;      
         grays[y][x] = luma;
         
       }
     }
-    console.log(max)
     return grays;
   });
 }
