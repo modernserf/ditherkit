@@ -4,19 +4,15 @@ import NumberCell from "./number-cell";
 const getBackgroundColor = (factor, max = 8) => {
   const luma = 256 * factor / max 
   
-  if (luma >= 0) {
-    
-  }
-  
-  if (factor >= 0) {
-    const luma = 255 - 256 * (factor / max);
-    const hex = Math.abs(luma)
+  const hex = (255 - Math.abs(luma))
       .toString(16)
       .padStart(2, "0");
-
-    return `#${hex}${hex}${hex}`;
+  
+  if (luma >= 0) {
+    return `#ff${hex}${hex}` 
+  } else {
+    return `#${hex}${hex}ff`
   }
-  return "pink";
 };
 
 const DiffusionMap = ({ value, onChange }) => {
