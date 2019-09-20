@@ -37,7 +37,7 @@ const VideoCanvas = ({ width, height, children }) => {
     userMediaRequest.then(stream => {
       video.srcObject = stream;
       video.addEventListener("loadedmetadata", onLoadedMetadata);
-    });
+    }).catch(e => console.warn(e))
 
     return () => {
       shouldDrawFrame = false;

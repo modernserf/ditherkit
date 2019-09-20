@@ -2,11 +2,22 @@ import React from "react";
 import NumberCell from "./number-cell";
 
 const getBackgroundColor = (factor, max = 8) => {
-  const luma = 255 - (factor / max)
-  const hex = luma.toString(36).padStart(2, '0')
+  const luma = 256 * factor / max 
   
-  return `#${hex}${hex}${hex}`
-}
+  if (luma >= 0) {
+    
+  }
+  
+  if (factor >= 0) {
+    const luma = 255 - 256 * (factor / max);
+    const hex = Math.abs(luma)
+      .toString(16)
+      .padStart(2, "0");
+
+    return `#${hex}${hex}${hex}`;
+  }
+  return "pink";
+};
 
 const DiffusionMap = ({ value, onChange }) => {
   const table = Array(8)
@@ -47,8 +58,8 @@ const DiffusionMap = ({ value, onChange }) => {
                     style={{
                       width: 30,
                       height: 30,
-                      color: "#ccc",
-                      backgroundColor: getBackgroundColor(factor)
+                      color: "#777",
+                      backgroundColor: getBackgroundColor(factor, 8)
                     }}
                     value={factor}
                     onChange={val => update(x, y, val)}
