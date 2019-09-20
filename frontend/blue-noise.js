@@ -1,13 +1,13 @@
 function loadBlueNoiseImage(src) {
-  const width = 64;
-  const height = 64;
-  const img = new Image(width, height);
+  const img = new Image(1, 1);
   const canvas = document.createElement("canvas");
   img.crossOrigin = "Anonymous";
   img.src = src;
   return new Promise(resolve => {
     img.onload = resolve;
   }).then(() => {
+    const width = img.naturalWidth;
+    const height = img.naturalHeight;
     canvas.width = width;
     canvas.height = height;
     img.width = width;
@@ -15,6 +15,7 @@ function loadBlueNoiseImage(src) {
     const ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0);
     const imgData = ctx.getImageData(0, 0, width, height);
+    let max = 0
     const grays = Array(height)
       .fill()
       .map(() => Array(width).fill(0));
@@ -24,9 +25,13 @@ function loadBlueNoiseImage(src) {
         const r = imgData.data[i];
         const g = imgData.data[i + 1];
         const b = imgData.data[i + 2];
-        grays[y][x] = r + g + b;
+        const luma = r + g + b;
+        if (luma > max) max = luma
+        grays[y][x] = luma;
+        
       }
     }
+    console.log(max)
     return grays;
   });
 }

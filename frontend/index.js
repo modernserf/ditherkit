@@ -8,8 +8,18 @@ import createBayer from "./bayer";
 import loadBlueNoiseImage from "./blue-noise";
 import DiffusionMap from "./diffusion-map";
 
+// 16 - 256
+const blueNoiseImages = [
+  "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_2.png?v=1568948615795",
+  "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_26.png?v=1568948590968",
+  "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_35.png?v=1568948560025",
+  "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_15.png",
+  "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_0.png?v=1568948647132"
+]
+
+
 const blueNoisePromise = loadBlueNoiseImage(
-  "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2F07D4EC20-2801-4134-B374-C562B4D9032E.png"
+  blueNoiseImages[4]
 );
 
 window.onerror = e => alert(e);
@@ -28,8 +38,13 @@ function processDataOrdered(imgData, gain, pattern) {
       const g = imgData.data[bufferIndex + 1];
       const b = imgData.data[bufferIndex + 2];
 
-      const luma = r + g + b + gain;
+      let luma = r + g + b + gain;
+      // contrast
+      
+      
       const threshold = pattern[y & mask][x & mask];
+      //contrast
+      luma += (luma - threshold) >> 1
 
       const pixelValue = luma > threshold ? 255 : 0;
       imgData.data[bufferIndex] = pixelValue;
