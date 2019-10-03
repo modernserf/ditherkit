@@ -222,14 +222,17 @@ const ValueContainer = styled.span`
   width: 30px;
 `;
 
+const usePromiseResult = fn => {
+  const ref = React.useRef();
+  React.useEffect(() => {
+    fn().then(res => (ref.current = res));
+  }, []);
+  return ref.current;
+};
+
 const Main = () => {
   const width = 512;
   const height = 384;
-
-  const blueNoiseImageRef = React.useRef();
-  React.useEffect(() => {
-    Promise.all(blueNoiseImages).then(res => (blueNoiseImageRef.current = res));
-  }, []);
 
   const [state, dispatch] = React.useReducer(reducer, initialState);
   const { gain, pattern, scale, mode, bayerSize, blueNoiseSize } = state;
@@ -244,6 +247,9 @@ const Main = () => {
   }, [state])
   */
 
+  const blueNoiseImageResult = usePromiseResult(() =>
+    Promise.all(blueNoiseImages)
+  );
   const diffs = React.useMemo(() => {
     return new Int16Array(width * height);
   }, [width, height]);
@@ -265,15 +271,15 @@ const Main = () => {
   const renderFn = data => {
     toGrayscale(data, grayscale, gain << 4, contrast);
 
-    if (mode === "blueNoise" && blueNoiseImageRef.current) {
+    if (mode === "blueNoise" && blueNoiseImageResult) {
       processDataOrdered(
         data,
         grayscale,
-        blueNoiseImageRef.current[blueNoiseSize],
+        blueNoiseImageResult[blueNoiseSize],
         random && Math.floor(Math.random() * 256)
       );
-    } else if (mode === "ordered") {
-      processDataOrdered(data, grayscale, bayerValues[bayerSize], random && Math.floor(Math.random() * 256));
+    } else if (mode === "bayer") {
+      processDataOrdered(data, grayscale, bayerValues[bayerSize]);
     } else {
       processDataDiffusion(data, grayscale, diffs, {
         scale,
@@ -288,29 +294,19 @@ const Main = () => {
         {renderFn}
       </VideoCanvas>
       <Controls>
-        <Label>
-          gain: <ValueContainer>{gain << 4}</ValueContainer>{" "}
-          <RangeInput
-            value={gain}
-            onChange={setGain}
-            min={-8}
-            max={8}
-            step={1}
-          />
-        </Label>
+        <ModeSection active>
+          <h2>Input</h2>
 
-        <ModeSection active={mode === "ordered"}>
-          <h2>
-            <button onClick={() => setMode("ordered")}>Enable</button> ordered
-            dither
-          </h2>
-          matrix size: <ValueContainer>{1 << bayerSize}</ValueContainer>{" "}
-          <RangeInput
-            value={bayerSize}
-            onChange={setBayerSize}
-            min={0}
-            max={bayerValues.length - 1}
-          />
+          <Label>
+            gain: <ValueContainer>{gain << 4}</ValueContainer>{" "}
+            <RangeInput
+              value={gain}
+              onChange={setGain}
+              min={-8}
+              max={8}
+              step={1}
+            />
+          </Label>
           <Label>
             contrast: <ValueContainer>{contrast}</ValueContainer>{" "}
             <RangeInput
@@ -321,6 +317,7 @@ const Main = () => {
             />
           </Label>
         </ModeSection>
+
         <ModeSection active={mode === "error"}>
           <h2>
             <button onClick={() => setMode("error")}>Enable</button> error
@@ -346,6 +343,19 @@ const Main = () => {
             clear diffusion map
           </button>
         </ModeSection>
+        <ModeSection active={mode === "bayer"}>
+          <h2>
+            <button onClick={() => setMode("bayer")}>Enable</button> bayer
+            dither
+          </h2>
+          matrix size: <ValueContainer>{1 << bayerSize}</ValueContainer>{" "}
+          <RangeInput
+            value={bayerSize}
+            onChange={setBayerSize}
+            min={0}
+            max={bayerValues.length - 1}
+          />
+        </ModeSection>
         <ModeSection active={mode === "blueNoise"}>
           <h2>
             <button onClick={() => setMode("blueNoise")}>Enable</button> blue
@@ -362,16 +372,7 @@ const Main = () => {
             />
           </Label>
           <Label>
-            contrast: <ValueContainer>{contrast}</ValueContainer>{" "}
-            <RangeInput
-              value={contrast}
-              onChange={setContrast}
-              min={0}
-              max={16}
-            />
-          </Label>
-          <Label>
-            randomize:{" "}
+            randomize offset:{" "}
             <input
               type="checkbox"
               value={random}
