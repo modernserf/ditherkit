@@ -22,15 +22,15 @@ const MAX_LUMA = 768;
 const bayerValues = createBayer(MAX_LUMA, 4);
 
 function toGrayscale(imgData, out, gain, contrast) {
-  const ln = imgData.data.length;
-  for (let i = 0; i < ln; i += 4) {
-    const r = imgData.data[i];
-    const g = imgData.data[i + 1];
-    const b = imgData.data[i + 2];
+  for (let i = 0; i < out.length; i++) {
+    const bufferIndex = i << 2;
+    const r = imgData.data[bufferIndex];
+    const g = imgData.data[bufferIndex + 1];
+    const b = imgData.data[bufferIndex + 2];
 
     let luma = r + g + b + gain;
     luma += ((luma - 384) >> 4) * contrast;
-    out[i >> 2] = luma;
+    out[i] = luma;
   }
 }
 
