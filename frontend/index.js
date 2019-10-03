@@ -22,34 +22,27 @@ const MAX_LUMA = 768;
 const bayerValues = createBayer(MAX_LUMA, 4);
 
 function toGrayscale(imgData, out, gain, contrast) {
-  const ln = imgData.length;
-  for (let i = 0; i < imgData.length; i += 4) {
+  const ln = imgData.data.length;
+  for (let i = 0; i < ln; i += 4) {
     const r = imgData.data[i];
     const g = imgData.data[i + 1];
     const b = imgData.data[i + 2];
     // no alpha data
 
     let luma = r + g + b + gain;
-    //luma += ((luma - 384) >> 4) * contrast;
-
+    luma += ((luma - 384) >> 4) * contrast;
     out[i >> 2] = luma;
   }
 }
 
-function processDataOrdered(imgData, gain, pattern, contrast, yOffset = 0) {
+function processDataOrdered(imgData, grayscale, pattern, yOffset = 0) {
   const { width, height } = imgData;
   let bufferIndex = 0;
   const mask = pattern.length - 1;
   for (let y0 = 0; y0 < height; y0++) {
     let y = (y0 + yOffset) & (pattern.length - 1);
     for (let x = 0; x < width; x++) {
-      const r = imgData.data[bufferIndex];
-      const g = imgData.data[bufferIndex + 1];
-      const b = imgData.data[bufferIndex + 2];
-
-      let luma = r + g + b + gain;
-      // contrast
-      luma += ((luma - 384) >> 4) * contrast;
+      const luma = grayscale[bufferIndex >> 2];
       const threshold = pattern[y & mask][x & mask];
 
       const pixelValue = luma > threshold ? 255 : 0;
@@ -69,30 +62,29 @@ const clamp = (min, max, value) => {
   return value;
 };
 
-function processDataDiffusion(imgData, grayscale, diffs, { scale, pattern, width, height }) {
-  console.log(grayscale);
+function processDataDiffusion(imgData, grayscale, diffs, { scale, pattern }) {
   for (let i = 0; i < grayscale.length; i++) {
+    const { width, height } = imgData;
     const bufferIndex = i << 2;
     const value = grayscale[i];
-    
-//     const err = diffs[i] >> scale;
-//     const luma = clamp(0, MAX_LUMA - 1, value + err);
 
-//     const threshold = MAX_LUMA >> 1;
-//     const diff = luma <= threshold ? luma : luma - MAX_LUMA;
+    const err = diffs[i] >> scale;
+    const luma = clamp(0, MAX_LUMA - 1, value + err);
 
-//     const pixelValue = diff < 0 ? 255 : 0;
-    const pixelValue = value
+    const threshold = MAX_LUMA >> 1;
+    const diff = luma <= threshold ? luma : luma - MAX_LUMA;
+
+    const pixelValue = diff < 0 ? 255 : 0;
     imgData.data[bufferIndex] = pixelValue;
     imgData.data[bufferIndex + 1] = pixelValue;
     imgData.data[bufferIndex + 2] = pixelValue;
     imgData.data[bufferIndex + 3] = 255;
 
-    // diffs[i] = 0;
-    // for (let j = 0; j < pattern.length; j++) {
-    //   const { 0: y, 1: x, 2: factor } = pattern[j];
-    //   diffs[i + x + width * y] += diff * factor;
-    // }
+    diffs[i] = 0;
+    for (let j = 0; j < pattern.length; j++) {
+      const { 0: y, 1: x, 2: factor } = pattern[j];
+      diffs[i + x + width * y] += diff * factor;
+    }
   }
 }
 
@@ -272,18 +264,21 @@ const Main = () => {
 
   const renderFn = data => {
     toGrayscale(data, grayscale, gain << 4, contrast);
+
     if (mode === "blueNoise" && blueNoiseImageRef.current) {
       processDataOrdered(
         data,
-        gain << 4,
+        grayscale,
         blueNoiseImageRef.current[blueNoiseSize],
-        contrast,
         random && Math.floor(Math.random() * 256)
       );
     } else if (mode === "ordered") {
-      processDataOrdered(data, gain << 4, bayerValues[bayerSize], contrast);
+      processDataOrdered(data, grayscale, bayerValues[bayerSize], random && Math.floor(Math.random() * 256));
     } else {
-      processDataDiffusion(data, grayscale, diffs, { width, height, scale, pattern });
+      processDataDiffusion(data, grayscale, diffs, {
+        scale,
+        pattern
+      });
     }
   };
 
