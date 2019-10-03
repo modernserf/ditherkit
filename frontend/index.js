@@ -21,7 +21,7 @@ const MAX_LUMA = 768;
 
 const bayerValues = createBayer(MAX_LUMA, 4);
 
-function toGrayscale (imgData, gain, contrast) {
+function toGrayscale(imgData, out, gain, contrast) {
   const ln = imgData.length;
   for (let i = 0; i < imgData.length; i += 4) {
     const r = imgData.data[i];
@@ -29,13 +29,10 @@ function toGrayscale (imgData, gain, contrast) {
     const b = imgData.data[i + 2];
     // no alpha data
 
-    let luma = r + g + b + gain;  
+    let luma = r + g + b + gain;
     luma += ((luma - 384) >> 4) * contrast;
 
-    imgData.data[i] = luma;
-    imgData.data[i + 1] = luma;
-    imgData.data[i + 2] = luma;
-    imgData.data[i + 3] = 255;
+    out[i >> 2] = luma;
   }
 }
 
@@ -259,6 +256,9 @@ const Main = () => {
   const diffs = React.useMemo(() => {
     return new Int16Array(width * height);
   }, [width, height]);
+  const grayscale = React.useMemo(() => {
+    return new Int16Array(width * height);
+  }, [width, height]);
   const {
     setPattern,
     setScale,
@@ -272,6 +272,7 @@ const Main = () => {
   const [random, setRandom] = React.useState(false);
 
   const renderFn = data => {
+    toGrayscale(data, grayscale, gain << 4, contrast);
     if (mode === "blueNoise" && blueNoiseImageRef.current) {
       processDataOrdered(
         data,
@@ -283,7 +284,7 @@ const Main = () => {
     } else if (mode === "ordered") {
       processDataOrdered(data, gain << 4, bayerValues[bayerSize], contrast);
     } else {
-      processDataDiffusion(data, diffs, gain << 4, { scale, pattern });
+      processDataDiffusion(grayscale, diffs, gain << 4, { scale, pattern });
     }
   };
 
@@ -376,7 +377,12 @@ const Main = () => {
             />
           </Label>
           <Label>
-            randomize: <input type="checkbox" value={random} onChange={e => setRandom(e.target.checked)} /> 
+            randomize:{" "}
+            <input
+              type="checkbox"
+              value={random}
+              onChange={e => setRandom(e.target.checked)}
+            />
           </Label>
         </ModeSection>
       </Controls>
