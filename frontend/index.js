@@ -30,7 +30,7 @@ function toGrayscale(imgData, out, gain, contrast) {
     // no alpha data
 
     let luma = r + g + b + gain;
-    luma += ((luma - 384) >> 4) * contrast;
+    //luma += ((luma - 384) >> 4) * contrast;
 
     out[i >> 2] = luma;
   }
@@ -69,31 +69,30 @@ const clamp = (min, max, value) => {
   return value;
 };
 
-function processDataDiffusion(imgData, diffs, gain, algo) {
-  const { width, height } = imgData;
-  for (let i = 0; i < width * height; i += 1) {
+function processDataDiffusion(imgData, grayscale, diffs, { scale, pattern, width, height }) {
+  console.log(grayscale);
+  for (let i = 0; i < grayscale.length; i++) {
     const bufferIndex = i << 2;
-    const r = imgData.data[bufferIndex];
-    const g = imgData.data[bufferIndex + 1];
-    const b = imgData.data[bufferIndex + 2];
+    const value = grayscale[i];
+    
+//     const err = diffs[i] >> scale;
+//     const luma = clamp(0, MAX_LUMA - 1, value + err);
 
-    const err = diffs[i] >> algo.scale;
-    const luma = clamp(0, MAX_LUMA - 1, r + g + b + err + gain);
+//     const threshold = MAX_LUMA >> 1;
+//     const diff = luma <= threshold ? luma : luma - MAX_LUMA;
 
-    const threshold = MAX_LUMA >> 1;
-    const diff = luma <= threshold ? luma : luma - MAX_LUMA;
-
-    const pixelValue = diff < 0 ? 255 : 0;
+//     const pixelValue = diff < 0 ? 255 : 0;
+    const pixelValue = value
     imgData.data[bufferIndex] = pixelValue;
     imgData.data[bufferIndex + 1] = pixelValue;
     imgData.data[bufferIndex + 2] = pixelValue;
     imgData.data[bufferIndex + 3] = 255;
 
-    diffs[i] = 0;
-    for (let j = 0; j < algo.pattern.length; j++) {
-      const { 0: y, 1: x, 2: factor } = algo.pattern[j];
-      diffs[i + x + width * y] += diff * factor;
-    }
+    // diffs[i] = 0;
+    // for (let j = 0; j < pattern.length; j++) {
+    //   const { 0: y, 1: x, 2: factor } = pattern[j];
+    //   diffs[i + x + width * y] += diff * factor;
+    // }
   }
 }
 
@@ -284,7 +283,7 @@ const Main = () => {
     } else if (mode === "ordered") {
       processDataOrdered(data, gain << 4, bayerValues[bayerSize], contrast);
     } else {
-      processDataDiffusion(grayscale, diffs, gain << 4, { scale, pattern });
+      processDataDiffusion(data, grayscale, diffs, { width, height, scale, pattern });
     }
   };
 
