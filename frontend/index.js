@@ -27,7 +27,6 @@ function toGrayscale(imgData, out, gain, contrast) {
     const r = imgData.data[i];
     const g = imgData.data[i + 1];
     const b = imgData.data[i + 2];
-    // no alpha data
 
     let luma = r + g + b + gain;
     luma += ((luma - 384) >> 4) * contrast;
@@ -35,7 +34,7 @@ function toGrayscale(imgData, out, gain, contrast) {
   }
 }
 
-function toRaster (imgData, input) {
+function toRaster(imgData, input) {
   for (let i = 0; i < input.length; i++) {
     const pixelValue = input[i];
     const bufferIndex = i << 2;
@@ -50,7 +49,7 @@ function processDataOrdered(buf, { width, height, pattern, yOffset = 0 }) {
   let i = 0;
   const mask = pattern.length - 1;
   for (let y0 = 0; y0 < height; y0++) {
-    let y = (y0 + yOffset) & (pattern.length - 1);
+    let y = (y0 + yOffset) & mask;
     for (let x = 0; x < width; x++) {
       const luma = buf[i];
       const threshold = pattern[y & mask][x & mask];
@@ -76,11 +75,7 @@ function processDataDiffusion(buf, diffs, { width, height, scale, pattern }) {
     const threshold = MAX_LUMA >> 1;
     const diff = luma <= threshold ? luma : luma - MAX_LUMA;
 
-    const pixelValue = diff < 0 ? 255 : 0;
-    imgData.data[bufferIndex] = pixelValue;
-    imgData.data[bufferIndex + 1] = pixelValue;
-    imgData.data[bufferIndex + 2] = pixelValue;
-    imgData.data[bufferIndex + 3] = 255;
+    buf[i] = diff < 0 ? 255 : 0;
 
     diffs[i] = 0;
     for (let j = 0; j < pattern.length; j++) {
@@ -161,9 +156,9 @@ const Main = () => {
   const grayscale = React.useMemo(() => {
     return new Int16Array(width * height);
   }, [width, height]);
-  
+
   const [gain, setGain] = React.useState(0);
-  const [mode, setMode] = React.useState('error');
+  const [mode, setMode] = React.useState("error");
   const [bayerSize, setBayerSize] = React.useState(3);
   const [blueNoiseSize, setBlueNoiseSize] = React.useState(3);
   const [pattern, setPattern] = React.useState(atkinson.pattern);
@@ -174,26 +169,34 @@ const Main = () => {
   const setDiffusionAlgorithm = ({ pattern, scale }) => {
     setPattern(pattern);
     setScale(scale);
-  }
-  
+  };
+
   const renderFn = data => {
     toGrayscale(data, grayscale, gain << 4, contrast);
 
     if (mode === "blueNoise" && blueNoiseImageResult) {
-      processDataOrdered(
-        data,
-        grayscale,
-        blueNoiseImageResult[blueNoiseSize],
-        random && Math.floor(Math.random() * 256)
-      );
+      processDataOrdered(grayscale, {
+        width,
+        height,
+        pattern: blueNoiseImageResult[blueNoiseSize],
+        yOffset: random && Math.floor(Math.random() * 256)
+      });
     } else if (mode === "bayer") {
-      processDataOrdered(data, grayscale, bayerValues[bayerSize]);
-    } else {
-      processDataDiffusion(data, grayscale, diffs, {
+      processDataOrdered(grayscale, {
+        width,
+        height,
+        pattern: bayerValues[bayerSize]
+      });
+    } else if (mode === "error") {
+      processDataDiffusion(grayscale, diffs, {
+        width,
+        height,
         scale,
-        pattern,
+        pattern
       });
     }
+
+    toRaster(data, grayscale);
   };
 
   return (
