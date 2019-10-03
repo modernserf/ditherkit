@@ -259,7 +259,7 @@ const Main = () => {
             <button onClick={() => setMode("bayer")}>Enable</button> bayer
             dither
           </h2>
-          <ValueContainer>pat. size: {1 << bayerSize}</ValueContainer>
+          <ValueContainer>grid size: {1 << bayerSize}</ValueContainer>
           <RangeInput
             value={bayerSize}
             onChange={setBayerSize}
@@ -273,7 +273,7 @@ const Main = () => {
             noise void-and-cluster
           </h2>
           <Label>
-            <ValueContainer>pat. size: {1 << (blueNoiseSize + 4)}</ValueContainer>
+            <ValueContainer>grid size: {1 << (blueNoiseSize + 4)}</ValueContainer>
             <RangeInput
               value={blueNoiseSize}
               onChange={setBlueNoiseSize}
