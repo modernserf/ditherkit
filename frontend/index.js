@@ -118,14 +118,6 @@ const Label = styled.label`
   display: block;
 `;
 
-const defaultState = {
-  gain: 0,
-  mode: "error",
-  bayerSize: 3,
-  blueNoiseSize: 3,
-  ...atkinson
-};
-
 const createReducer = byActionType => {
   const reducer = (state, action) => {
     if (byActionType[action.type])
@@ -231,22 +223,21 @@ const usePromiseResult = fn => {
   return ref.current;
 };
 
+// const defaultState = {
+//   gain: 0,
+//   mode: "error",
+//   bayerSize: 3,
+//   blueNoiseSize: 3,
+//   ...atkinson
+// };
+
+
+
 const Main = () => {
   const width = 512;
   const height = 384;
 
-  const [state, dispatch] = React.useReducer(reducer, initialState);
-  const { gain, pattern, scale, mode, bayerSize, blueNoiseSize } = state;
-  /*
-  React.useEffect(() => {
-    try {
-      history.replaceState(null, null, `/?v1=${encode(state)}`)  
-    } catch (e) {
-      console.warn('could not encode invalid state', state)
-    }
-    
-  }, [state])
-  */
+  // const { gain, pattern, scale, mode, bayerSize, blueNoiseSize } = state;
 
   const blueNoiseImageResult = usePromiseResult(() =>
     Promise.all(blueNoiseImages)
@@ -257,15 +248,11 @@ const Main = () => {
   const grayscale = React.useMemo(() => {
     return new Int16Array(width * height);
   }, [width, height]);
-  const {
-    setPattern,
-    setScale,
-    setDiffusionAlgorithm,
-    setGain,
-    setMode,
-    setBayerSize,
-    setBlueNoiseSize
-  } = bindActionCreators(actions, dispatch);
+  
+  const [gain, setGain] = React.useState(0);
+  const [mode, setMode] = React.useState('error');
+  const [bayerSize, setBayerSize] = React.useState(3);
+  const [blueNoiseSize]
   const [contrast, setContrast] = React.useState(0);
   const [random, setRandom] = React.useState(false);
   const [diffShift, setDiffShift] = React.useState(8);
