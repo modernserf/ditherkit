@@ -35,23 +35,27 @@ function toGrayscale(imgData, out, gain, contrast) {
   }
 }
 
-function processDataOrdered(imgData, grayscale, pattern, yOffset = 0) {
-  const { width, height } = imgData;
-  let bufferIndex = 0;
+function toRaster (imgData, input) {
+  for (let i = 0; i < input.length; i++) {
+    const pixelValue = input[i];
+    const bufferIndex = i << 2;
+    imgData.data[bufferIndex] = pixelValue;
+    imgData.data[bufferIndex + 1] = pixelValue;
+    imgData.data[bufferIndex + 2] = pixelValue;
+    imgData.data[bufferIndex + 3] = 255;
+  }
+}
+
+function processDataOrdered(buf, { width, height, pattern, yOffset = 0 }) {
+  let i = 0;
   const mask = pattern.length - 1;
   for (let y0 = 0; y0 < height; y0++) {
     let y = (y0 + yOffset) & (pattern.length - 1);
     for (let x = 0; x < width; x++) {
-      const luma = grayscale[bufferIndex >> 2];
+      const luma = buf[i];
       const threshold = pattern[y & mask][x & mask];
-
-      const pixelValue = luma > threshold ? 255 : 0;
-      imgData.data[bufferIndex] = pixelValue;
-      imgData.data[bufferIndex + 1] = pixelValue;
-      imgData.data[bufferIndex + 2] = pixelValue;
-      imgData.data[bufferIndex + 3] = 255;
-
-      bufferIndex += 4;
+      buf[i] = luma > threshold ? 255 : 0;
+      i++;
     }
   }
 }
@@ -62,11 +66,9 @@ const clamp = (min, max, value) => {
   return value;
 };
 
-function processDataDiffusion(imgData, grayscale, diffs, { scale, pattern }) {
-  for (let i = 0; i < grayscale.length; i++) {
-    const { width, height } = imgData;
-    const bufferIndex = i << 2;
-    const value = grayscale[i];
+function processDataDiffusion(buf, diffs, { width, height, scale, pattern }) {
+  for (let i = 0; i < buf.length; i++) {
+    const value = buf[i];
 
     const err = diffs[i] >> scale;
     const luma = clamp(0, MAX_LUMA - 1, value + err);
@@ -118,83 +120,6 @@ const Label = styled.label`
   display: block;
 `;
 
-const createReducer = byActionType => {
-  const reducer = (state, action) => {
-    if (byActionType[action.type])
-      return byActionType[action.type](state, action.payload);
-    return state;
-  };
-  const actions = {};
-  for (const type in byActionType) {
-    actions[type] = payload => ({ type, payload });
-  }
-  return { reducer, actions };
-};
-
-const { actions, reducer } = createReducer({
-  setPattern: (state, pattern) => ({ ...state, pattern }),
-  setScale: (state, scale) => ({ ...state, scale }),
-  setDiffusionAlgorithm: (state, { pattern, scale }) => ({
-    ...state,
-    pattern,
-    scale
-  }),
-  setGain: (state, gain) => ({ ...state, gain }),
-  setMode: (state, mode) => ({ ...state, mode }),
-  setBayerSize: (state, bayerSize) => ({ ...state, bayerSize }),
-  setBlueNoiseSize: (state, blueNoiseSize) => ({ ...state, blueNoiseSize })
-});
-
-const bindActionCreators = (actions, dispatch) => {
-  const boundActions = {};
-  for (const key in actions) {
-    boundActions[key] = payload => dispatch(actions[key](payload));
-  }
-  return boundActions;
-};
-
-const offset = 64;
-const encode = state => {
-  let str = `${String.fromCharCode(state.gain + offset)}${String.fromCharCode(
-    state.scale
-  )}`;
-  for (const [y, x, factor] of state.pattern) {
-    str += `${String.fromCharCode(y + offset)}${String.fromCharCode(
-      x + offset
-    )}${String.fromCharCode(factor + offset)}`;
-  }
-  return btoa(str);
-};
-
-const decode = str => {
-  const buf = atob(str);
-  const state = {
-    gain: buf.charCodeAt(0) - offset,
-    scale: buf.charCodeAt(1),
-    pattern: []
-  };
-  for (let i = 2; i < buf.length; i += 3) {
-    state.pattern.push([
-      buf.charCodeAt(i) - offset,
-      buf.charCodeAt(i + 1) - offset,
-      buf.charCodeAt(i + 2) - offset
-    ]);
-  }
-  return state;
-};
-
-const initialState = (() => {
-  try {
-    const [str] = window.location.search.match(/v1=(.+)/);
-    return {
-      ...defaultState,
-      ...decode(str)
-    };
-  } catch (e) {
-    return defaultState;
-  }
-})();
-
 const Layout = styled.div`
   display: flex;
   align-items: flex-start;
@@ -223,21 +148,9 @@ const usePromiseResult = fn => {
   return ref.current;
 };
 
-// const defaultState = {
-//   gain: 0,
-//   mode: "error",
-//   bayerSize: 3,
-//   blueNoiseSize: 3,
-//   ...atkinson
-// };
-
-
-
 const Main = () => {
   const width = 512;
   const height = 384;
-
-  // const { gain, pattern, scale, mode, bayerSize, blueNoiseSize } = state;
 
   const blueNoiseImageResult = usePromiseResult(() =>
     Promise.all(blueNoiseImages)
@@ -252,11 +165,17 @@ const Main = () => {
   const [gain, setGain] = React.useState(0);
   const [mode, setMode] = React.useState('error');
   const [bayerSize, setBayerSize] = React.useState(3);
-  const [blueNoiseSize]
+  const [blueNoiseSize, setBlueNoiseSize] = React.useState(3);
+  const [pattern, setPattern] = React.useState(atkinson.pattern);
+  const [scale, setScale] = React.useState(atkinson.scale);
   const [contrast, setContrast] = React.useState(0);
   const [random, setRandom] = React.useState(false);
-  const [diffShift, setDiffShift] = React.useState(8);
 
+  const setDiffusionAlgorithm = ({ pattern, scale }) => {
+    setPattern(pattern);
+    setScale(scale);
+  }
+  
   const renderFn = data => {
     toGrayscale(data, grayscale, gain << 4, contrast);
 
@@ -273,7 +192,6 @@ const Main = () => {
       processDataDiffusion(data, grayscale, diffs, {
         scale,
         pattern,
-        diffShift
       });
     }
   };
@@ -316,10 +234,6 @@ const Main = () => {
           <Label>
             scale: <ValueContainer>1/{1 << scale}</ValueContainer>{" "}
             <RangeInput value={scale} onChange={setScale} min={0} max={8} />
-          </Label>
-          <Label>
-            diff shift: <ValueContainer>1/{1 << diffShift}</ValueContainer>{" "}
-            <RangeInput value={diffShift} onChange={setDiffShift} min={0} max={8} />
           </Label>
           <DiffusionMap value={pattern} onChange={setPattern} />
           <button onClick={() => setDiffusionAlgorithm(atkinson)}>
