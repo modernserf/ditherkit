@@ -132,7 +132,7 @@ const ModeSection = styled.section`
 
 const ValueContainer = styled.span`
   display: inline-block;
-  width: 30px;
+  width: 100px;
 `;
 
 const usePromiseResult = fn => {
@@ -209,7 +209,7 @@ const Main = () => {
           <h2>Input</h2>
 
           <Label>
-            gain: <ValueContainer>{gain << 4}</ValueContainer>{" "}
+            <ValueContainer>gain: {gain << 4}</ValueContainer>
             <RangeInput
               value={gain}
               onChange={setGain}
@@ -219,7 +219,7 @@ const Main = () => {
             />
           </Label>
           <Label>
-            contrast: <ValueContainer>{contrast}</ValueContainer>{" "}
+            <ValueContainer>contrast: {contrast}</ValueContainer>
             <RangeInput
               value={contrast}
               onChange={setContrast}
@@ -235,7 +235,7 @@ const Main = () => {
             diffusion dither
           </h2>
           <Label>
-            scale: <ValueContainer>1/{1 << scale}</ValueContainer>{" "}
+            <ValueContainer>scale: 1/{1 << scale}</ValueContainer>
             <RangeInput value={scale} onChange={setScale} min={0} max={8} />
           </Label>
           <DiffusionMap value={pattern} onChange={setPattern} />
@@ -259,7 +259,7 @@ const Main = () => {
             <button onClick={() => setMode("bayer")}>Enable</button> bayer
             dither
           </h2>
-          matrix size: <ValueContainer>{1 << bayerSize}</ValueContainer>{" "}
+          <ValueContainer>pat. size: {1 << bayerSize}</ValueContainer>
           <RangeInput
             value={bayerSize}
             onChange={setBayerSize}
@@ -273,8 +273,7 @@ const Main = () => {
             noise void-and-cluster
           </h2>
           <Label>
-            matrix size:{" "}
-            <ValueContainer>{1 << (blueNoiseSize + 4)}</ValueContainer>{" "}
+            <ValueContainer>pat. size: {1 << (blueNoiseSize + 4)}</ValueContainer>
             <RangeInput
               value={blueNoiseSize}
               onChange={setBlueNoiseSize}
