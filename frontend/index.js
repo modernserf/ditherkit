@@ -17,11 +17,27 @@ const blueNoiseImages = [
   "https://cdn.glitch.com/1a08e65d-341f-46a5-9830-7fd1b2400825%2FLDR_RGB1_0.png?v=1568948647132"
 ].map(loadBlueNoiseImage);
 
-window.onerror = e => alert(e);
-
 const MAX_LUMA = 768;
 
 const bayerValues = createBayer(MAX_LUMA, 4);
+
+function toGrayscale (imgData, gain, contrast) {
+  const ln = imgData.length;
+  for (let i = 0; i < imgData.length; i += 4) {
+    const r = imgData.data[i];
+    const g = imgData.data[i + 1];
+    const b = imgData.data[i + 2];
+    // no alpha data
+
+    let luma = r + g + b + gain;  
+    luma += ((luma - 384) >> 4) * contrast;
+
+    imgData.data[i] = luma;
+    imgData.data[i + 1] = luma;
+    imgData.data[i + 2] = luma;
+    imgData.data[i + 3] = 255;
+  }
+}
 
 function processDataOrdered(imgData, gain, pattern, contrast, yOffset = 0) {
   const { width, height } = imgData;
