@@ -83,7 +83,8 @@ function processDataDiffusion(imgData, grayscale, diffs, { scale, pattern }) {
     diffs[i] = 0;
     for (let j = 0; j < pattern.length; j++) {
       const { 0: y, 1: x, 2: factor } = pattern[j];
-      diffs[i + x + width * y] += diff * factor;
+      const index = i + x + width * y;
+      diffs[index] += diff * factor;
     }
   }
 }
@@ -267,6 +268,7 @@ const Main = () => {
   } = bindActionCreators(actions, dispatch);
   const [contrast, setContrast] = React.useState(0);
   const [random, setRandom] = React.useState(false);
+  const [diffShift, setDiffShift] = React.useState(8);
 
   const renderFn = data => {
     toGrayscale(data, grayscale, gain << 4, contrast);
@@ -283,7 +285,8 @@ const Main = () => {
     } else {
       processDataDiffusion(data, grayscale, diffs, {
         scale,
-        pattern
+        pattern,
+        diffShift
       });
     }
   };
@@ -326,6 +329,10 @@ const Main = () => {
           <Label>
             scale: <ValueContainer>1/{1 << scale}</ValueContainer>{" "}
             <RangeInput value={scale} onChange={setScale} min={0} max={8} />
+          </Label>
+          <Label>
+            diff shift: <ValueContainer>1/{1 << diffShift}</ValueContainer>{" "}
+            <RangeInput value={diffShift} onChange={setDiffShift} min={0} max={8} />
           </Label>
           <DiffusionMap value={pattern} onChange={setPattern} />
           <button onClick={() => setDiffusionAlgorithm(atkinson)}>
