@@ -29,7 +29,12 @@ function toGrayscale(imgData, out, gain, contrast) {
     const b = imgData.data[bufferIndex + 2];
 
     let luma = r + g + b + gain;
-    luma += ((luma - 384) >> 4) * contrast;
+    
+    // artisanal multiplication
+    const cFactor = (luma - 384) >> 3
+    if (contrast & 1) luma += cFactor << 1;
+    if (contrast & 2) luma += cFactor << 2;
+    if (contrast & 4) luma += cFactor << 3;
     out[i] = luma;
   }
 }
@@ -224,7 +229,7 @@ const Main = () => {
               value={contrast}
               onChange={setContrast}
               min={0}
-              max={16}
+              max={7}
             />
           </Label>
         </ModeSection>
