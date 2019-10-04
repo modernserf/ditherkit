@@ -21,14 +21,14 @@ const MAX_LUMA = 768;
 
 const bayerValues = createBayer(MAX_LUMA, 4);
 
-function toGrayscale(imgData, out, gain, contrast) {
+function toGrayscale(imgData, out, brightness, contrast) {
   for (let i = 0; i < out.length; i++) {
     const bufferIndex = i << 2;
     const r = imgData.data[bufferIndex];
     const g = imgData.data[bufferIndex + 1];
     const b = imgData.data[bufferIndex + 2];
 
-    let luma = r + g + b + gain;
+    let luma = r + g + b + brightness;
     
     // artisanal multiplication
     const cFactor = (luma - 384) >> 3
@@ -137,7 +137,7 @@ const ModeSection = styled.section`
 
 const ValueContainer = styled.span`
   display: inline-block;
-  width: 100px;
+  width: 110px;
 `;
 
 const usePromiseResult = fn => {
@@ -162,12 +162,12 @@ const Main = () => {
     return new Int16Array(width * height);
   }, [width, height]);
 
-  const [gain, setGain] = React.useState(0);
+  const [brightness, setbrightness] = React.useState(0);
   const [mode, setMode] = React.useState("error");
   const [bayerSize, setBayerSize] = React.useState(3);
   const [blueNoiseSize, setBlueNoiseSize] = React.useState(3);
-  const [pattern, setPattern] = React.useState(atkinson.pattern);
-  const [scale, setScale] = React.useState(atkinson.scale);
+  const [pattern, setPattern] = React.useState(floydSteinberg.pattern);
+  const [scale, setScale] = React.useState(floydSteinberg.scale);
   const [contrast, setContrast] = React.useState(0);
   const [random, setRandom] = React.useState(false);
 
@@ -177,7 +177,7 @@ const Main = () => {
   };
 
   const renderFn = data => {
-    toGrayscale(data, grayscale, gain << 4, contrast);
+    toGrayscale(data, grayscale, brightness << 4, contrast);
 
     if (mode === "blueNoise" && blueNoiseImageResult) {
       processDataOrdered(grayscale, {
@@ -214,10 +214,10 @@ const Main = () => {
           <h2>Input</h2>
 
           <Label>
-            <ValueContainer>gain: {gain << 4}</ValueContainer>
+            <ValueContainer>brightness: {brightness << 4}</ValueContainer>
             <RangeInput
-              value={gain}
-              onChange={setGain}
+              value={brightness}
+              onChange={setbrightness}
               min={-8}
               max={8}
               step={1}
@@ -244,11 +244,11 @@ const Main = () => {
             <RangeInput value={scale} onChange={setScale} min={0} max={8} />
           </Label>
           <DiffusionMap value={pattern} onChange={setPattern} />
-          <button onClick={() => setDiffusionAlgorithm(atkinson)}>
-            Atkinson
-          </button>
           <button onClick={() => setDiffusionAlgorithm(floydSteinberg)}>
             Floyd-Steinberg
+          </button>
+          <button onClick={() => setDiffusionAlgorithm(atkinson)}>
+            Atkinson
           </button>
           <button onClick={() => setDiffusionAlgorithm(sierra)}>Sierra</button>
           <button
