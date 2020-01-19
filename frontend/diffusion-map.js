@@ -52,9 +52,10 @@ const DiffusionMap = ({ value, onChange }) => {
                 <td key={x}>
                   <NumberCell
                     style={{
-                      width: 30,
-                      height: 30,
+                      //width: 30,
+                      //height: 30,
                       color: "#777",
+                      fontSize: '1.5rem',
                       backgroundColor: getBackgroundColor(factor, 8)
                     }}
                     value={factor}

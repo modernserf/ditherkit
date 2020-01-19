@@ -11,6 +11,10 @@ const distance = (x0, y0, x1, y1) => {
 
 const dragScale = 6;
 
+const InputBase = styled.input`
+  font-size: 2rem;
+`
+
 // draggable number input, for easier cell manipulation on touch devices
 const NumberCell = ({ value, onChange, min, max, ...props }) => {
   const [, setStartPoint] = React.useState(null);
