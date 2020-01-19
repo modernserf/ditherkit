@@ -1,10 +1,6 @@
 import React from "react";
 import styled from "styled-components";
 
-const InputBase = styled.input`
-  touch-action: none;
-`;
-
 const distance = (x0, y0, x1, y1) => {
   const dx = x1 - x0; // left = negative, right = positive
   const dy = y0 - y1; // down = negative, up = positive
